@@ -1,0 +1,1 @@
+This wiki is just a scratchpad for future submissions to the `pokeemerald` wiki and similar.
