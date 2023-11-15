@@ -108,7 +108,7 @@ Compile the ROM as usual, and then start up Emerald. If you have an existing sav
 
 If you enter a wild battle and catch a new Pokemon, you should see this:
 
-> **TODO: YouTube video**
+https://github.com/DavidJCobb/pokeemerald/assets/831497/aec2c4a2-d2f3-48d9-a98c-05b402a4fc62
 
 That... mostly works! There's some jank to it, though. The music for a successful capture starts to play, but then it gets cut off by the music for winning a wild battle. Why does that happen? Well, the only thing we added was code to grant some EXP, so I guess we need to look at how the `getexp` command actually works.
 
@@ -238,7 +238,7 @@ The music issue is solved! However, there's another subtle problem. If we level 
 
 ## So how does text display work?
 
-Okay, this one's would actually be a lot harder to find, because it would require that you dig through the Pokedex user interface, which is one of *the* most complex UIs in the entire game, so I'm going to give you the short version.
+Okay, this one would actually be a lot harder to find, because it would require that you dig through the Pokedex user interface, which is one of *the* most complex UIs in the entire game, so I'm going to give you the short version.
 
 * UIs in this game define **paint windows**, just called "windows" by Game Freak, which reserve portions of the GBA's VRAM for graphics data.
 * Game Freak has a **text printer** system that is designed to draw text onto those paint windows.
