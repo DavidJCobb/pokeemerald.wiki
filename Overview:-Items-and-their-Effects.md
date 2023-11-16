@@ -3,8 +3,8 @@
 
 * [Shoal Salt](#Shoal-Salt), to learn about items that have no use
 * the [Old Rod](#Old-Rod), to learn about items used on the field
-* [Revives and X-Accuracy](#How-using-items-on-a-Pokemon-works), to learn about items used on a Pokemon
-* the [different kinds of Poke Balls](#How-Poke-Balls-work)
+* [Revives and X-Accuracy](#How-using-items-on-a-Pokémon-works), to learn about items used on a Pokémon
+* the [different kinds of Poké Balls](#How-Poké-Balls-work)
 
 ## How using field items works
 
@@ -83,7 +83,7 @@ We specify a few more fields here:
       <dd>
          When this value is set to 1, it has the following effects:
          <ul>
-            <li>The item can't be given to a Pokemon as a hold item. (This is enforced in multiple code locations.)</li>
+            <li>The item can't be given to a Pokémon as a hold item. (This is enforced in multiple code locations.)</li>
             <li>The item's quantity is not displayed in the bag. (This is also true for any item in the Key Items pocket.)</li>
             <li>The item cannot be given to Battle Frontier Apprentices.</li>
             <li>The item cannot be given to the randomized Lilycove Lady NPC.</li>
@@ -124,7 +124,7 @@ static void ItemUseOnFieldCB_Rod(u8 taskId)
 The `StartFishing` function is defined in [`src/field_player_avatar.c`](https://github.com/pret/pokeemerald/blob/master/src/field_player_avatar.c), and kicks off the entire process of fishing.
 
 
-## How using items on a Pokemon works
+## How using items on a Pokémon works
 
 Let's look at Revives (`ITEM_REVIVE`) and X-Accuracy (`ITEM_X_ACCURACY`) as examples. Heading back to [`src/data/items.h`](https://github.com/pret/pokeemerald/blob/master/src/data/items.h):
 
@@ -194,9 +194,9 @@ void ItemUseInBattle_Medicine(u8 taskId)
 
 Both of these functions write the same item use callback, `ItemUseCB_Medicine`, to the `gItemUseCB` function pointer. The former sets the callback up to run immediately, while the latter pops the party menu to let the player choose a target to use the Revive on.
 
-Now, as it turns out, `ItemUseCB_Medicine` is defined in [`src/party_menu.c`](https://github.com/pret/pokeemerald/blob/master/src/party_menu.c). This function runs a few checks of its own (e.g. to disallow you from using HP Up on Shedinja, or using an HP-restoring item on a Pokemon with full health), but in most cases it falls through to `ExecuteTableBasedItemEffect_` to attempt to use the item.
+Now, as it turns out, `ItemUseCB_Medicine` is defined in [`src/party_menu.c`](https://github.com/pret/pokeemerald/blob/master/src/party_menu.c). This function runs a few checks of its own (e.g. to disallow you from using HP Up on Shedinja, or using an HP-restoring item on a Pokémon with full health), but in most cases it falls through to `ExecuteTableBasedItemEffect_` to attempt to use the item.
 
-`ExecuteTableBasedItemEffect_` returns `TRUE` if the item would have no effect on a given Pokemon. It's just a wrapper function specific to [the party menu](https://github.com/pret/pokeemerald/wiki/Overview:-The-Party-Menu), to make it easier to call a function defined elsewhere (names ending in an underscore seem to be PRET's convention for this). The *real* function is `ExecuteTableBasedItemEffect`, defined in [`src/pokemon.c`](https://github.com/pret/pokeemerald/blob/master/src/pokemon.c).
+`ExecuteTableBasedItemEffect_` returns `TRUE` if the item would have no effect on a given Pokémon. It's just a wrapper function specific to [the party menu](https://github.com/pret/pokeemerald/wiki/Overview:-The-Party-Menu), to make it easier to call a function defined elsewhere (names ending in an underscore seem to be PRET's convention for this). The *real* function is `ExecuteTableBasedItemEffect`, defined in [`src/pokemon.c`](https://github.com/pret/pokeemerald/blob/master/src/pokemon.c).
 
 ### X-Accuracy
 
@@ -222,11 +222,11 @@ void ItemUseInBattle_StatIncrease(u8 taskId)
 }
 ```
 
-That function, `ExecuteTableBasedItemEffect`, is the core function for applying item effects to a Pokemon. It'll return `FALSE` if any effects were applied successfully, or `TRUE` if no effects were applied. It's the caller's responsibility to remove the item from the inventory if it has any effect (or to set up some other code to remove the item), and looking at `ItemUseCB_Medicine` and `Task_UseStatIncreaseItem`, we can see that they do so.
+That function, `ExecuteTableBasedItemEffect`, is the core function for applying item effects to a Pokémon. It'll return `FALSE` if any effects were applied successfully, or `TRUE` if no effects were applied. It's the caller's responsibility to remove the item from the inventory if it has any effect (or to set up some other code to remove the item), and looking at `ItemUseCB_Medicine` and `Task_UseStatIncreaseItem`, we can see that they do so.
 
 ### Their common meeting point: `ExecuteTableBasedItemEffect`
 
-Looking at `ExecuteTableBasedItemEffect`, we can see that it consults a table named `gItemEffectTable`, which is defined in [`src/data/pokemon/item_effects.h`](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/item_effects.h) and defines all of the effects an item can have on a Pokemon. The table lists items in the same order as the item constants, but it skips several items at the start of the list and so starts from `ITEM_POTION`. Each entry in the table is an array of bytes, and the syntax for this array is... unusual. Let's look at the entry for Revives:
+Looking at `ExecuteTableBasedItemEffect`, we can see that it consults a table named `gItemEffectTable`, which is defined in [`src/data/pokemon/item_effects.h`](https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/item_effects.h) and defines all of the effects an item can have on a Pokémon. The table lists items in the same order as the item constants, but it skips several items at the start of the list and so starts from `ITEM_POTION`. Each entry in the table is an array of bytes, and the syntax for this array is... unusual. Let's look at the entry for Revives:
 
 ```c
 const u8 gItemEffect_Revive[7] = {
@@ -238,10 +238,10 @@ const u8 gItemEffect_Revive[7] = {
 So let's go over it.
 
 * All constants related to item effects are defined in [`include/constants/item_effects.h`](https://github.com/pret/pokeemerald/blob/master/include/constants/item_effects.h).
-* Bytes 0, 1, 2, 3, 4, and 5 are flags masks indicating what effect types the item can have. For example, the `ITEM4_REVIVE` flag can appear in byte 4 and indicates that the item should revive a fainted Pokemon.
+* Bytes 0, 1, 2, 3, 4, and 5 are flags masks indicating what effect types the item can have. For example, the `ITEM4_REVIVE` flag can appear in byte 4 and indicates that the item should revive a fainted Pokémon.
 * Bytes 6 and onward (using the constant `ITEM_EFFECT_ARG_START`) are arguments specific to each item type.
    * Arguments are typically signed bytes, so negative values are often allowed, though they have special meanings in some cases.
-      * **Example:** you can't actually "heal" a negative amount of HP; the values -1, -2, and -3 are used as special indicators for values that you can't predict in advance (e.g. "restore all of a Pokemon's HP" or "restore until the Pokemon is at half HP").
+      * **Example:** you can't actually "heal" a negative amount of HP; the values -1, -2, and -3 are used as special indicators for values that you can't predict in advance (e.g. "restore all of a Pokémon's HP" or "restore until the Pokémon is at half HP").
    * Arguments should be stored in the same order that the item types are listed and processed.
       * **Example:** because `ITEM4_HEAL_HP` uses a lower bit than `ITEM4_HEAL_PP`, the argument for the amount of HP to heal should appear before the argument for the amount of PP to heal.
       * **Example:** `ITEM4_HEAL_HP` uses a lower bit than `ITEM5_EV_SPEED`, but it also appears in an earlier byte (byte 4, compared to byte 5). This means that the argument for how much PP to heal should appear before the argument for how much to modify the EV by.
@@ -258,16 +258,16 @@ So let's go over it.
       * `ITEM5_EV_SPDEF`
       * `ITEM5_EV_SPATK`
       * `ITEM5_FRIENDSHIP_LOW`
-         * The amount of friendship to change. Signed (can be negative). The item only has an effect if the Pokemon's friendship is below 100.
+         * The amount of friendship to change. Signed (can be negative). The item only has an effect if the Pokémon's friendship is below 100.
       * `ITEM5_FRIENDSHIP_MID`
-         * The amount of friendship to change. Signed (can be negative). The item only has an effect if the Pokemon's friendship is in the range [100, 199].
+         * The amount of friendship to change. Signed (can be negative). The item only has an effect if the Pokémon's friendship is in the range [100, 199].
       * `ITEM5_FRIENDSHIP_HIGH`
-         * The amount of friendship to change. Signed (can be negative). The item only has an effect if the Pokemon's friendship is 200 or above.
+         * The amount of friendship to change. Signed (can be negative). The item only has an effect if the Pokémon's friendship is 200 or above.
 
-So we can see here that the revive is marked as reviving a Pokemon and healing some of its HP. Notably, the `ITEM4_REVIVE` flag isn't directly responsible for reviving a Pokemon; rather, it modifies the behavior of the `ITEM4_HEAL_HP` flag. If you only specify `ITEM4_HEAL_HP`, then you've created a normal HP-restoring item that can't be used on a fainted Pokemon. If you specify `ITEM4_REVIVE | ITEM4_HEAL_HP`, then you've created an HP-restoring that can't be used on a *non*-fainted Pokemon (and the battle also tracks the number of revives used by each trainer).
+So we can see here that the revive is marked as reviving a Pokémon and healing some of its HP. Notably, the `ITEM4_REVIVE` flag isn't directly responsible for reviving a Pokémon; rather, it modifies the behavior of the `ITEM4_HEAL_HP` flag. If you only specify `ITEM4_HEAL_HP`, then you've created a normal HP-restoring item that can't be used on a fainted Pokémon. If you specify `ITEM4_REVIVE | ITEM4_HEAL_HP`, then you've created an HP-restoring that can't be used on a *non*-fainted Pokémon (and the battle also tracks the number of revives used by each trainer).
 
 
-## How Poke Balls work
+## How Poké Balls work
 
 These are a bit more complicated. Here's the definition for an Ultra Ball:
 
@@ -310,9 +310,9 @@ void ItemUseInBattle_PokeBall(u8 taskId)
 }
 ```
 
-This function fails if your party and Pokemon Storage System (the PC) are both full, or if you're in the Battle Pyramid. Otherwise, the function consumes the Poke Ball,... and then doesn't do anything?!
+This function fails if your party and Pokémon Storage System (the PC) are both full, or if you're in the Battle Pyramid. Otherwise, the function consumes the Poké Ball,... and then doesn't do anything?!
 
-It turns out that large portions of the Poke Ball behavior are built directly into the battle system. If we look at `HandleAction_UseItem` in [`src/battle_util.c`](https://github.com/pret/pokeemerald/blob/master/src/battle_util.c), we see that right near the start, it treats Poke Balls as a special case, by running specific battle scripts for each ball.
+It turns out that large portions of the Poké Ball behavior are built directly into the battle system. If we look at `HandleAction_UseItem` in [`src/battle_util.c`](https://github.com/pret/pokeemerald/blob/master/src/battle_util.c), we see that right near the start, it treats Poké Balls as a special case, by running specific battle scripts for each ball.
 
 ```c
 void HandleAction_UseItem(void)
@@ -331,12 +331,12 @@ void HandleAction_UseItem(void)
 
 The list of battle scripts, and the scripts themselves, are defined in [`data/battle_scripts_2.s`](https://github.com/pret/pokeemerald/blob/master/data/battle_scripts_2.s).
 
-In general, adding new Poke Balls is not quite as easy as adding other item types because as the comments in [`include/constants/items.h`](https://github.com/pret/pokeemerald/blob/master/include/constants/items.h)-with-an-S explain, the game expects ball IDs to begin from 1 and be contiguous: there should only be Poke Balls in the range [1, `LAST_BALL`]. There is a `FIRST_BALL` constant, yes, but it's used for convenience; several pieces of code, including `gBattlescriptsForBallThrow` and `MON_DATA_POKEBALL` (to track what ball a Pokemon was caught with), are written such that if you define Poke Ball IDs anywhere else in the overall ID list, things will break. The recommended approach for adding new Poke Balls is to place them after `ITEM_PREMIER_BALL`, renumber the next two dozen items, and remove one of the unused item definitions starting at `ITEM_034`.
+In general, adding new Poké Balls is not quite as easy as adding other item types because as the comments in [`include/constants/items.h`](https://github.com/pret/pokeemerald/blob/master/include/constants/items.h)-with-an-S explain, the game expects ball IDs to begin from 1 and be contiguous: there should only be Poké Balls in the range [1, `LAST_BALL`]. There is a `FIRST_BALL` constant, yes, but it's used for convenience; several pieces of code, including `gBattlescriptsForBallThrow` and `MON_DATA_POKEBALL` (to track what ball a Pokémon was caught with), are written such that if you define Poké Ball IDs anywhere else in the overall ID list, things will break. The recommended approach for adding new Poké Balls is to place them after `ITEM_PREMIER_BALL`, renumber the next two dozen items, and remove one of the unused item definitions starting at `ITEM_034`.
 
 
 ### Writing your own catch rate effects
 
-There's no point in adding a Poke Ball that doesn't have special behavior or catch odds, so how do we implement those? For that, we need to turn to the battle script command definitions, in [`src/battle_script_commands.c`](https://github.com/pret/pokeemerald/blob/master/src/battle_script_commands.c). The `handleballthrow` command is responsible for computing whether a wild Pokemon has been successfully caught, and for updating some of its data on capture. That command is powered by the `Cmd_handleballthrow` C function, and that function handles catch odds:
+There's no point in adding a Poké Ball that doesn't have special behavior or catch odds, so how do we implement those? For that, we need to turn to the battle script command definitions, in [`src/battle_script_commands.c`](https://github.com/pret/pokeemerald/blob/master/src/battle_script_commands.c). The `handleballthrow` command is responsible for computing whether a wild Pokémon has been successfully caught, and for updating some of its data on capture. That command is powered by the `Cmd_handleballthrow` C function, and that function handles catch odds:
 
 ```c
 if (gLastUsedItem == ITEM_SAFARI_BALL)
@@ -393,7 +393,7 @@ else
     ballMultiplier = sBallCatchBonuses[gLastUsedItem - ITEM_ULTRA_BALL];
 ```
 
-We begin with a special case for the Safari Ball, replacing the normal catch rate with one that depends on the battle state (i.e. rocks or bait you've thrown). The code below that computes the ball's catch multiplier. Most of it is inside of an if-statement that checks if the item ID is greater than `ITEM_SAFARI_BALL`. If we look at the item IDs *and* the code above, we see that the Poke Ball types are split into two groups. Here's the item IDs, but annotated with that division:
+We begin with a special case for the Safari Ball, replacing the normal catch rate with one that depends on the battle state (i.e. rocks or bait you've thrown). The code below that computes the ball's catch multiplier. Most of it is inside of an if-statement that checks if the item ID is greater than `ITEM_SAFARI_BALL`. If we look at the item IDs *and* the code above, we see that the Poké Ball types are split into two groups. Here's the item IDs, but annotated with that division:
 
 ```
 //
@@ -416,7 +416,7 @@ We begin with a special case for the Safari Ball, replacing the normal catch rat
 #define ITEM_PREMIER_BALL 12
 ```
 
-So the `switch` statement only handles catch multipliers for the special Poke Balls anyway, but instead of using a `default` case, the whole thing's been wrapped in an if-statement. The "typical" Poke Balls, Master Ball included, rely on `sBallCatchBonuses`, which is defined further up in [`src/battle_script_commands.c`](https://github.com/pret/pokeemerald/blob/master/src/battle_script_commands.c):
+So the `switch` statement only handles catch multipliers for the special Poké Balls anyway, but instead of using a `default` case, the whole thing's been wrapped in an if-statement. The "typical" Poké Balls, Master Ball included, rely on `sBallCatchBonuses`, which is defined further up in [`src/battle_script_commands.c`](https://github.com/pret/pokeemerald/blob/master/src/battle_script_commands.c):
 
 ```c
 static const u8 sBallCatchBonuses[] =
@@ -428,7 +428,7 @@ static const u8 sBallCatchBonuses[] =
 };
 ```
 
-It's easiest to add your custom Poke Ball to the end of the list, after Premier Balls, so if you want to add special catch odds, you'd just need to add a new case to the `switch` statement. For example, if we're creating `ITEM_DREAM_BALL`, then we might add something like this:
+It's easiest to add your custom Poké Ball to the end of the list, after Premier Balls, so if you want to add special catch odds, you'd just need to add a new case to the `switch` statement. For example, if we're creating `ITEM_DREAM_BALL`, then we might add something like this:
 
 ```c
     case ITEM_DREAM_BALL:
@@ -439,14 +439,14 @@ It's easiest to add your custom Poke Ball to the end of the list, after Premier 
         break;
 ```
 
-But what if you want something else? For example, the Heal Ball fully restores the HP of the caught Pokemon and cures any status ailments it may have, and the Friend Ball increases the caught Pokemon's friendship. Well, there's a solution for that, too. Let's look further down in `Cmd_handleballthrow`. We'll find ***two different places*** that run the following code when a Pokemon is successfully caught (one spot for instant captures, as with the Master Ball; another spot for captures after the ball shakes three times):
+But what if you want something else? For example, the Heal Ball fully restores the HP of the caught Pokémon and cures any status ailments it may have, and the Friend Ball increases the caught Pokémon's friendship. Well, there's a solution for that, too. Let's look further down in `Cmd_handleballthrow`. We'll find ***two different places*** that run the following code when a Pokémon is successfully caught (one spot for instant captures, as with the Master Ball; another spot for captures after the ball shakes three times):
 
 ```c
 gBattlescriptCurrInstr = BattleScript_SuccessBallThrow;
 SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_POKEBALL, &gLastUsedItem);
 ```
 
-That second function call, `SetMonData`, updates the wild Pokemon's data to list the ball it was caught with. If we're adding `ITEM_HEAL_BALL`, then it should be possible to further update the Pokemon's stats by editing both of the code locations in `Cmd_handleballthrow` that perform this task:
+That second function call, `SetMonData`, updates the wild Pokémon's data to list the ball it was caught with. If we're adding `ITEM_HEAL_BALL`, then it should be possible to further update the Pokémon's stats by editing both of the code locations in `Cmd_handleballthrow` that perform this task:
 
 ```c
 gBattlescriptCurrInstr = BattleScript_SuccessBallThrow;
