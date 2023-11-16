@@ -329,7 +329,7 @@ Let's give it another try.
 
 https://github.com/DavidJCobb/pokeemerald/assets/831497/15f3e348-ddd4-40bb-969d-4f192c2ea813
 
-It works! The music is correct, and we don't glitch out the Pokédex test! We've implemented catch EXP.
+It works! The music is correct, and we don't glitch out the Pokédex text! We've implemented catch EXP.
 
 It took some digging, but we didn't actually have to change a lot of code. Let's recap...
 
