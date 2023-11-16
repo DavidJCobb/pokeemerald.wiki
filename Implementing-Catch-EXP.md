@@ -1,18 +1,18 @@
-Beginning with Pokemon X and Y, you could earn EXP by catching a Wild Pokemon. Wouldn't it be nice to backport this feature to Pokemon Emerald? Well, it's *relatively* easy.
+Beginning with Pokémon X and Y, you could earn EXP by catching a Wild Pokémon. Wouldn't it be nice to backport this feature to Pokémon Emerald? Well, it's *relatively* easy.
 
-This tutorial has two parts. The "Figuring it out" section walks you through the process of figuring out how to implement Catch EXP from scratch: looking at game systems, understanding them, making code changes, testing them, and fixing bugs as they come up. The "Just the code changes" section lists only the three relatively small code changes you need to make in order to get a bug-free Catch EXP feature.
+This tutorial has two parts. The "[Figuring it out](#Figuring-it-out)" section walks you through the process of figuring out how to implement Catch EXP from scratch: looking at game systems, understanding them, making code changes, testing them, and fixing bugs as they come up. The "[Just the code changes](#Just-the-code-changes)" section lists only the three relatively small code changes you need to make in order to get a bug-free Catch EXP feature.
 
-You'll note that "figuring it out" is a much, much longer read; this is because I try to walk you step by step through how to implement something like this, including finding functions we need to edit and reasoning about what could be causing some of the bugs we run into when setting this up from scratch. If you're not used to making these kinds of edits, or if you struggle with troubleshooting bugs, I think it might be a good idea to tough it out, read all this *mucho texto*, and see if it can teach you anything about solving the kinds of problems you run into when making code changes in Pokemon Emerald.
+If you look at the table of contents, you'll notice that "figuring it out" is a much, much longer read; this is because I try to walk you step by step through how to implement something like this, including finding functions we need to edit and reasoning about what could be causing some of the bugs we run into when setting this up from scratch. If you're not used to making these kinds of edits, or if you struggle with troubleshooting bugs, I think it might be a good idea to tough it out, read all this *mucho texto*, and see if it can teach you anything about solving the kinds of problems you run into when making code changes in Pokémon Emerald.
 
 # Figuring it out
 
 ## Where do we start?
 
-A helpful thing to know is that Game Freak actually built an entire scripting language for the battle system, a lot like the scripting language used for overworld events, and they scripted a lot more than you'd expect. All of the move effects are scripted, but so are things like most of the process of catching a Wild Pokemon. The game's *execution flow* bounces back and forth between hardcoded C and scripts like a ping-pong ball in order to accomplish what Game Freak wanted. This may sound disorganized (and it kind of is!), but it means that Game Freak's designers could fine-tune basic behaviors of the battle system without having to edit the deeper engine. For example, when you catch a Wild Pokemon, what should happen first? Should you get a chance to rename it, or should you see its Pokedex entry? Each of these is a script command, so the core functionality is in the engine's C code, but the script decides when -- and in what order -- to activate it.
+A helpful thing to know is that Game Freak actually built an entire scripting language for the battle system, a lot like the scripting language used for overworld events, and they scripted a lot more than you'd expect. All of the move effects are scripted, but so are things like most of the process of catching a Wild Pokémon. The game's *execution flow* bounces back and forth between hardcoded C and scripts like a ping-pong ball in order to accomplish what Game Freak wanted. This may sound disorganized (and it kind of is!), but it means that Game Freak's designers could fine-tune basic behaviors of the battle system without having to edit the deeper engine. For example, when you catch a Wild Pokémon, what should happen first? Should you get a chance to rename it, or should you see its Pokédex entry? Each of these is a script command, so the core functionality is in the engine's C code, but the script decides when -- and in what order -- to activate it.
 
 ### The "successful catch" script
 
-We can find the scripts for Poke Balls' battle effects in `data/battle_scripts_2.s`. Let's look at the script for a successful catch:
+We can find the scripts for Poké Balls' battle effects in `data/battle_scripts_2.s`. Let's look at the script for a successful catch:
 
 ```asm
 BattleScript_SuccessBallThrow::
@@ -52,7 +52,7 @@ BattleScript_PrintCaughtMonInfo::
 
 So that first command roughly translates to: "We want to jump to another spot if a two-byte value (a 'halfword') is equal to some other value. The values we want to compare are the value stored in the `gLastUsedItem` variable, and `ITEM_SAFARI_BALL`. If they're equal, we want to jump to `BattleScript_PrintCaughtMonInfo`." You can see that our *jump target*, the "print caught 'mon info" label, is just two lines down, so if we "take the jump," we'll be skipping the next line, the next command.
 
-The command that we're potentially skipping roughly translates to, "We keep track of how many Pokemon the player has caught. Please increase that game stat by one." So what we're doing is, if the player used a Safari Ball, then we *skip* increasing the player's "Pokemon captures" counter; but if the player used any other ball, then we increase that count. We only want to keep track of normal captures under normal circumstances, you see; the Safari Zone is so different that we don't even want to count it.
+The command that we're potentially skipping roughly translates to, "We keep track of how many Pokémon the player has caught. Please increase that game stat by one." So what we're doing is, if the player used a Safari Ball, then we *skip* increasing the player's "Pokémon captures" counter; but if the player used any other ball, then we increase that count. We only want to keep track of normal captures under normal circumstances, you see; the Safari Zone is so different that we don't even want to count it.
 
 Let's keep reading onward.
 
@@ -67,7 +67,7 @@ BattleScript_PrintCaughtMonInfo::
 BattleScript_TryNicknameCaughtMon::
 ```
 
-So we print some text to tell the player that they successfully caught the Pokemon. Then, we try and set the caught Pokemon's "owned" flag in the Pokedex. If that fails (because the flag is already set), then we skip ahead to `BattleScript_TryNicknameCaughtMon`. The code that we might end up skipping is responsible for a few things, but mainly, it displays the caught Pokemon's Pokedex data; this would be the first time the player sees that information. (I promise that me showing you this will turn out to be relevant.)
+So we print some text to tell the player that they successfully caught the Pokémon. Then, we try and set the caught Pokémon's "owned" flag in the Pokédex. If that fails (because the flag is already set), then we skip ahead to `BattleScript_TryNicknameCaughtMon`. The code that we might end up skipping is responsible for a few things, but mainly, it displays the caught Pokémon's Pokédex data; this would be the first time the player sees that information. (I promise that me showing you this will turn out to be relevant.)
 
 You'll note that the `trysetcaughtmondexflags` command and the `jumpifhalfword` command both perform conditional jumps, but they look pretty different. There isn't really a consistent convention in how these script commands "look," so don't get too hung up on trying to spot a pattern.
 
@@ -76,7 +76,7 @@ You'll note that the `trysetcaughtmondexflags` command and the `jumpifhalfword` 
 
 Remember two sections ago when I said that a helpful thing to know is that Game Freak actually built an entire scripting language for the battle system, a lot like the scripting language used for overworld events, and they scripted a lot more than you'd expect?
 
-> A helpful thing to know is that Game Freak actually built an entire scripting language for the battle system, a lot like the scripting language used for overworld events, and they scripted a lot more than you'd expect. All of the move effects are scripted, but so are things like most of the process of catching a Wild Pokemon.
+> A helpful thing to know is that Game Freak actually built an entire scripting language for the battle system, a lot like the scripting language used for overworld events, and they scripted a lot more than you'd expect. All of the move effects are scripted, but so are things like most of the process of catching a Wild Pokémon.
 
 Well, it turns out, there's a script command for awarding EXP, too, because winning a battle is also a script. If you go to `data/battle_scripts_1.s` and Ctrl + F for `xp`, you'll find a lot of stuff related to the move Explosion, but you'll *eventually* find *this:*
 
@@ -87,7 +87,7 @@ BattleScript_GiveExp::
 	end2
 ```
 
-So there's a script command named `getexp`, and it takes a single parameter, which seems to be the Pokemon whose defeat is the source of that EXP. If we search for all uses of the `getexp` command, we'll find that before we run the command, we always run `setbyte sGIVEEXP_STATE, 0`, too. So that sounds simple enough: let's just add that to the catch script.
+So there's a script command named `getexp`, and it takes a single parameter, which seems to be the Pokémon whose defeat is the source of that EXP. If we search for all uses of the `getexp` command, we'll find that before we run the command, we always run `setbyte sGIVEEXP_STATE, 0`, too. So that sounds simple enough: let's just add that to the catch script.
 
 We can also add some code comments by prefixing them with the `@` symbol: these `*.s` files are assembly files, and when the assembler (like a compiler, but not) sees a `@`, it ignores all other text until the end of the line. We can use that to annotate our changes with some explanations.
 
@@ -108,9 +108,9 @@ BattleScript_PrintCaughtMonInfo::
 
 ## Testing in-game
 
-Compile the ROM as usual, and then start up Emerald. If you have an existing save file (and haven't made any changes to savegame data since your last compile), then you can use that. Otherwise, play up until you have some Poke Balls, and then park by some tall grass and save the game. We're not going to change how the savegame is formatted during this tutorial, so you should be able to reuse this save file for all of the tests we're going to run. (Spoiler: There'll be a few.)
+Compile the ROM as usual, and then start up Emerald. If you have an existing save file (and haven't made any changes to savegame data since your last compile), then you can use that. Otherwise, play up until you have some Poké Balls, and then park by some tall grass and save the game. We're not going to change how the savegame is formatted during this tutorial, so you should be able to reuse this save file for all of the tests we're going to run. (Spoiler: There'll be a few.)
 
-If you enter a wild battle and catch a new Pokemon, you should see this:
+If you enter a wild battle and catch a new Pokémon, you should see this:
 
 https://github.com/DavidJCobb/pokeemerald/assets/831497/aec2c4a2-d2f3-48d9-a98c-05b402a4fc62
 
@@ -178,15 +178,15 @@ if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER) && gBattleMons[0].hp != 0 && !gBat
 }
 ```
 
-Ah! They want the victory theme to start playing when you're told how much EXP you're given, so they just... jammed the code for it right into `getexp`. After all, the only way to gain EXP during a wild battle is to faint the one (1) wild Pokemon you're battling. There's no other way to gain EXP in a wild battle. Nope. Can't happen.
+Ah! They want the victory theme to start playing when you're told how much EXP you're given, so they just... jammed the code for it right into `getexp`. After all, the only way to gain EXP during a wild battle is to faint the one (1) wild Pokémon you're battling. There's no other way to gain EXP in a wild battle. Nope. Can't happen.
 
-Okay, so how do we fix it? We need to make the game double-check that the battle *isn't* ending with a capture, but how can we know, at *this* point in the code, whether the wild Pokemon has been caught?
+Okay, so how do we fix it? We need to make the game double-check that the battle *isn't* ending with a capture, but how can we know, at *this* point in the code, whether the wild Pokémon has been caught?
 
-Well, what does catching a wild Pokemon actually *do*? Is there something that we can detect? Some variable being set somewhere, perhaps?
+Well, what does catching a wild Pokémon actually *do*? Is there something that we can detect? Some variable being set somewhere, perhaps?
 
-## What does catching a wild Pokemon actually *do*?
+## What does catching a wild Pokémon actually *do*?
 
-Let's look back at the script for successfully catching a wild Pokemon:
+Let's look back at the script for successfully catching a wild Pokémon:
 
 ```asm
 BattleScript_SuccessBallThrow::
@@ -202,7 +202,7 @@ Well, here's the trick. Remember back in the earlier explanation of the catch sc
 
 > The lines that aren't indented, and that end with two colons, are *labels*. That is, they define *named locations* for code. We can reference them from C code (for example, the hardcoded game engine can decide to run the script code starting at `BattleScript_SuccessBallThrow`), and we can also "jump" to them if certain conditions are met.
 
-You might be able to see where this is going: when the game decides that you've successfully caught a Pokemon, it sets the `gBattlescriptCurrInstr` "arrow" to point to `BattleScript_SuccessBallThrow`. Everything in battles is scripted except when it isn't, so let's Ctrl + F inside of `src/battle_script_commands.c` for `BattleScript_SuccessBallThrow`.
+You might be able to see where this is going: when the game decides that you've successfully caught a Pokémon, it sets the `gBattlescriptCurrInstr` "arrow" to point to `BattleScript_SuccessBallThrow`. Everything in battles is scripted except when it isn't, so let's Ctrl + F inside of `src/battle_script_commands.c` for `BattleScript_SuccessBallThrow`.
 
 That takes us to line 9938, which is in the middle of `Cmd_handleballthrow`. There are actually two different places where we use C to have the script jump to `BattleScript_SuccessBallThrow` -- and an important thing to understand is that from the script's perspective, the jump is instant, but from C's perspective, we only jump when it's time to run the next script instruction; the rest of `Cmd_handleballthrow` still runs. So what does it do?
 
@@ -210,7 +210,7 @@ That takes us to line 9938, which is in the middle of `Cmd_handleballthrow`. The
 SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_POKEBALL, &gLastUsedItem);
 ```
 
-It doesn't do anything else to "remember," within C, that a successful capture has occurred, because it doesn't really need to *remember* that; we've decided that the next script instruction to run should be the "successful capture" script, and that'll do whatever it needs to do. `Cmd_handleballthrow` doesn't do anything else to "remember" the situation in C, but it does this *one* line of code that we can take advantage of. When you catch a Pokemon, the game modifies that Pokemon to store the type of Poke Ball you used, so that you can see that ball type when viewing the Pokemon's stats.
+It doesn't do anything else to "remember," within C, that a successful capture has occurred, because it doesn't really need to *remember* that; we've decided that the next script instruction to run should be the "successful capture" script, and that'll do whatever it needs to do. `Cmd_handleballthrow` doesn't do anything else to "remember" the situation in C, but it does this *one* line of code that we can take advantage of. When you catch a Pokémon, the game modifies that Pokémon to store the type of Poké Ball you used, so that you can see that ball type when viewing the Pokémon's stats.
 
 We *set* that information. We can *get* that information.
 
@@ -230,7 +230,7 @@ if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER) && gBattleMons[0].hp != 0 && !gBat
 }
 ```
 
-If the wild Pokemon *doesn't* have a Poke Ball type set, then it must not have been captured. The only way we can reach `getexp` during a wild battle is if the Pokemon is captured or defeated, so it must have been defeated, so *now* we can let the victory music play.
+If the wild Pokémon *doesn't* have a Poké Ball type set, then it must not have been captured. The only way we can reach `getexp` during a wild battle is if the Pokémon is captured or defeated, so it must have been defeated, so *now* we can let the victory music play.
 
 ## Testing the music fix
 
@@ -238,18 +238,18 @@ Let's try in-game and see how it works.
 
 https://github.com/DavidJCobb/pokeemerald/assets/831497/064f9268-37bf-4af6-9dc2-84cb7af390d1
 
-The music issue is solved! However, there's another subtle problem that we see when I capture Wurmple. If we level up from catch EXP, and then are shown the caught Pokemon's Pokedex entry, then all the text is shifted to the side, and it wraps around to the other end of the screen. That's... Well, that's not *great*.
+The music issue is solved! However, there's another subtle problem that we see when I capture Wurmple. If we level up from catch EXP, and then are shown the caught Pokémon's Pokédex entry, then all the text is shifted to the side, and it wraps around to the other end of the screen. That's... Well, that's not *great*.
 
 ## So how does text display work?
 
-Okay, this one would actually be a lot harder to find, because it would require that you dig through the Pokedex user interface, which is one of *the* most complex UIs in the entire game, so I'm going to give you the short version.
+Okay, this one would actually be a lot harder to find, because it would require that you dig through the Pokédex user interface, which is one of *the* most complex UIs in the entire game, so I'm going to give you the short version.
 
 * UIs in this game define **paint windows**, just called "windows" by Game Freak, which reserve portions of the GBA's VRAM for graphics data.
 * Game Freak has a **text printer** system that is designed to draw text onto those paint windows.
 * The Game Boy Advance divides graphics into four "background" ("BG") layers that use 8-by-8-pixel tiles, and an "object" ("OBJ") layer for sprites.
 * Paint windows only use background tiles, and each window can only exist on a single layer.
 
-If you're testing with mGBA, then you should be able to go to the **Tools** menu, navigate to **Game state views**, and choose to **View map**. This will let us look at each of the background layers. We can see that the Pokedex text is all on layer 2, and the visual parts of the UI (minus Wurmple's sprite) are on layer 3.
+If you're testing with mGBA, then you should be able to go to the **Tools** menu, navigate to **Game state views**, and choose to **View map**. This will let us look at each of the background layers. We can see that the Pokédex text is all on layer 2, and the visual parts of the UI (minus Wurmple's sprite) are on layer 3.
 
 ![image](https://github.com/DavidJCobb/pokeemerald/assets/831497/6792ca3e-42bc-46ac-8bb1-fec9e79144b4)
 
@@ -285,7 +285,7 @@ else
     gBattleScripting.drawlvlupboxState = 1;
 ```
 
-Ah, I see! If a Pokemon gains EXP when it's not on the field, the game displays a cute little banner showing its icon and name... and it uses a sliding animation! We only run `case 1` and `case 2` in `Cmd_drawlvlupbox` if we want to draw that banner. Case 1 calls the `InitLevelUpBanner` function, and if we Ctrl + F that,...
+Ah, I see! If a Pokémon gains EXP when it's not on the field, the game displays a cute little banner showing its icon and name... and it uses a sliding animation! We only run `case 1` and `case 2` in `Cmd_drawlvlupbox` if we want to draw that banner. Case 1 calls the `InitLevelUpBanner` function, and if we Ctrl + F that,...
 
 ```c
 static void InitLevelUpBanner(void)
@@ -300,7 +300,7 @@ Aha! They're placing that banner on BG layer 2, so they want to shift the layer 
 
 If we go back to our "successful catch" script and read it, one command should jump out at us: `displaydexinfo`. I bet the C code for that will be named `Cmd_displaydexinfo`. Let's find it.
 
-Looking at the code, we can see that this is *yet another* script command that runs itself over and over. This time, though, it's because it needs to wait for you to click through the Pokedex entry before it allows the script to continue. We can see that in `case 1`, it calls a function named `DisplayCaughtMonDexPage`, so let's reset the battle-specific BG variables *before* we call that. In fact, let's reset all of them just to be real sure. When we looked at the Pokedex screen's BG layers in mGBA, we saw that they're all set up so that they'd only display properly if they're not shifted.
+Looking at the code, we can see that this is *yet another* script command that runs itself over and over. This time, though, it's because it needs to wait for you to click through the Pokédex entry before it allows the script to continue. We can see that in `case 1`, it calls a function named `DisplayCaughtMonDexPage`, so let's reset the battle-specific BG variables *before* we call that. In fact, let's reset all of them just to be real sure. When we looked at the Pokédex screen's BG layers in mGBA, we saw that they're all set up so that they'd only display properly if they're not shifted.
 
 ```diff
     case 1:
@@ -329,7 +329,7 @@ Let's give it another try.
 
 https://github.com/DavidJCobb/pokeemerald/assets/831497/15f3e348-ddd4-40bb-969d-4f192c2ea813
 
-It works! The music is correct, and we don't glitch out the Pokedex test! We've implemented catch EXP.
+It works! The music is correct, and we don't glitch out the Pokédex test! We've implemented catch EXP.
 
 It took some digging, but we didn't actually have to change a lot of code. Let's recap...
 
