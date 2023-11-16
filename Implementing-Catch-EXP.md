@@ -232,9 +232,9 @@ If the wild Pokemon *doesn't* have a Poke Ball type set, then it must not have b
 
 Let's try in-game and see how it works.
 
-> **TODO: YouTube video**
+https://github.com/DavidJCobb/pokeemerald/assets/831497/064f9268-37bf-4af6-9dc2-84cb7af390d1
 
-The music issue is solved! However, there's another subtle problem. If we level up from catch EXP, and then are shown the caught Pokemon's Pokedex entry, then all the text is shifted to the side, and it wraps around to the other end of the screen. That's... Well, that's not *great*.
+The music issue is solved! However, there's another subtle problem that we see when I capture Wurmple. If we level up from catch EXP, and then are shown the caught Pokemon's Pokedex entry, then all the text is shifted to the side, and it wraps around to the other end of the screen. That's... Well, that's not *great*.
 
 ## So how does text display work?
 
@@ -245,15 +245,17 @@ Okay, this one would actually be a lot harder to find, because it would require 
 * The Game Boy Advance divides graphics into four "background" ("BG") layers that use 8-by-8-pixel tiles, and an "object" ("OBJ") layer for sprites.
 * Paint windows only use background tiles, and each window can only exist on a single layer.
 
-If you're testing with mGBA, then you should be able to go to the **Tools** menu, navigate to **Game state views**, and choose to **View map**. This will let us look at each of the background layers, and...
+If you're testing with mGBA, then you should be able to go to the **Tools** menu, navigate to **Game state views**, and choose to **View map**. This will let us look at each of the background layers. We can see that the Pokedex text is all on layer 2, and the visual parts of the UI (minus Wurmple's sprite) are on layer 3.
 
-> **TODO: Image**
+![image](https://github.com/DavidJCobb/pokeemerald/assets/831497/6792ca3e-42bc-46ac-8bb1-fec9e79144b4)
 
-Hm, nope, the Pokedex text is on BG layer 0, and it actually looks normal. There's no shifting within the background layer itself; the text printer is doing its job properly. The GBA *can* be told to shift an entire BG layer around on the screen, and when it does so, they wraparound. Checking for that is a little advanced, but we can do it. Go to **Tools**, navigate to **Game state views**, and select **View I/O registers**. The I/O registers are just special variables that a ROM's code can use to talk directly to the GBA's hardware. Each register has a special purpose and its value has a special meaning.
+Hm, nope, that actually looks normal. There's no shifting within the background layer itself; the text printer is doing its job properly. The GBA *can* be told to shift an entire BG layer around on the screen, and when it does so, they wraparound. Checking for that is a little advanced, but we can do it. Go to **Tools**, navigate to **Game state views**, and select **View I/O registers**. The I/O registers are just special variables that a ROM's code can use to talk directly to the GBA's hardware. Each register has a special purpose and its value has a special meaning.
 
-> **TODO: Walk the user through viewing the current BG 0 shift, and then try forcing the shift off. That'll fail, which means the shift is being updated on every frame somehow.**
+Let's select register `0x4000018: BG2HOFS`: "background 2 horizontal offset."
 
-What?! Nothing happened! If we check the I/O register in mGBA, it's like we never even changed the value. Did mGBA mess up somehow? Or is the game somehow *re-shifting* the background every frame, as if it just *really doesn't want* us messing with it? Where could the code be doing that?
+![image](https://github.com/DavidJCobb/pokeemerald/assets/831497/92783c55-d597-460a-b485-33aa4d40ef8d)
+
+According to this, there's a horizontal offset of 416 pixels. Let's try unchecking all of the checkboxes and clicking "apply," and see if that fixes anything, and... nothing happened! If we switch to any other I/O register in mGBA and then switch back to `BG2HOFS`, then it shows 416 again. It's like we never even changed the value. Did mGBA mess up somehow? Or is the game somehow *re-shifting* the background every frame, as if it just *really doesn't want* us messing with it? Where could the code be doing that?
 
 Well, this problem we're having -- it only happened when we leveled up, right? How does that work?
 
@@ -261,13 +263,13 @@ How does leveling up...
 
 ...in battle...
 
-I-It's a script command. It's *always* a script command.
+It... It's a script command. It's *always* a script command.
 
 ## Let's look at `drawlvlupbox`
 
-The `BattleScript_LevelUp` script in `data/battle_scripts_1.s` calls the `drawlvlupbox` function whether or not we've leveled up. The `Cmd_drawlvlupbox` function is very similar to `getexp`: it's another one of those commands that runs itself over and over in order to divide its work up across multiple frames. We can see that it sets a bunch of variables that look like `gBattle_BG2_Y`, and it seems like the battle engine checks these variables on every frame and uses them to decide where the four BG layers should be shifted to.
+The `BattleScript_LevelUp` script in `data/battle_scripts_1.s` calls the `drawlvlupbox` function whether or not we've leveled up. The `Cmd_drawlvlupbox` function is very similar to `getexp`: it's another one of those commands that runs itself over and over in order to divide its work up across multiple frames. We can see that it sets a bunch of variables that look like `gBattle_BG2_Y`. I guess the battle engine checks these variables on every frame and uses them to decide where the four BG layers should be shifted to. It's probably meant as a way to let move animations easily manipulate graphics on the BG layers.
 
-Why's it doing that, I wonder? Well, PRET left this handy-dandy code comment in `Cmd_drawlvlupbox`:
+Why is `drawlvlupbox` shifting a BG layer, though, I wonder? Well, PRET left this handy-dandy code comment in `Cmd_drawlvlupbox`:
 
 ```c
 // If the Pokémon getting exp is not in-battle then
@@ -279,7 +281,7 @@ else
     gBattleScripting.drawlvlupboxState = 1;
 ```
 
-Ah, I see! If a Pokemon gains EXP when it's not on the field, the game displays a cute little banner showing its icon and name... and that uses a sliding animation! We only run `case 1` and `case 2` in `Cmd_drawlvlupbox` if we want to draw that banner. Case 1 calls the `InitLevelUpBanner` function, and if we Ctrl + F that,...
+Ah, I see! If a Pokemon gains EXP when it's not on the field, the game displays a cute little banner showing its icon and name... and it uses a sliding animation! We only run `case 1` and `case 2` in `Cmd_drawlvlupbox` if we want to draw that banner. Case 1 calls the `InitLevelUpBanner` function, and if we Ctrl + F that,...
 
 ```c
 static void InitLevelUpBanner(void)
@@ -288,7 +290,7 @@ static void InitLevelUpBanner(void)
     gBattle_BG2_X = LEVEL_UP_BANNER_START;
 ```
 
-Aha! Keep running Ctrl + F for `LEVEL_UP_BANNER_START` and you'll find that it's a constant set to 416, the exact amount by which our background was shifted!
+Aha! They're placing that banner on BG layer 2, so they want to shift the layer for it. Keep running Ctrl + F for `LEVEL_UP_BANNER_START` and you'll find that it's a constant set to 416, the exact amount by which our background was shifted!
 
 ## Fixing the BG shift
 
