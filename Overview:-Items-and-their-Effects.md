@@ -428,15 +428,16 @@ gBattlescriptCurrInstr = BattleScript_SuccessBallThrow;
 SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_POKEBALL, &gLastUsedItem);
 ```
 
-That second function call, `SetMonData`, updates the wild Pokemon's data to list the ball it was caught with. If we're adding `ITEM_HEAL_BALL`, then it should be possible to further update the Pokemon's stats:
+That second function call, `SetMonData`, updates the wild Pokemon's data to list the ball it was caught with. If we're adding `ITEM_HEAL_BALL`, then it should be possible to further update the Pokemon's stats by editing both of the code locations in `Cmd_handleballthrow` that perform this task:
 
 ```c
 gBattlescriptCurrInstr = BattleScript_SuccessBallThrow;
 SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_POKEBALL, &gLastUsedItem);
 if (gLastUsedItem == ITEM_HEAL_BALL)
 {
-    //
-    // TODO: actually, how DO we do this in the battle system?
-    //
+    u32 status = 0;
+    u16 hp     = gBattleMons[gBattlerTarget].maxHP;
+    SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_STATUS, &status);
+    SetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_HP, &hp);
 }
 ```
