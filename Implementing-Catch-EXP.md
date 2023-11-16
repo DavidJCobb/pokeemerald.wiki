@@ -1,4 +1,8 @@
-Beginning with Pokemon X and Y, you could earn EXP by catching a Wild Pokemon. Wouldn't it be nice to backport this feature to Pokemon Emerald? Let's look into it.
+Beginning with Pokemon X and Y, you could earn EXP by catching a Wild Pokemon. Wouldn't it be nice to backport this feature to Pokemon Emerald? Well, it's *relatively* easy.
+
+This tutorial has two parts. The "Figuring it out" section walks you through the process of figuring out how to implement Catch EXP from scratch: looking at game systems, understanding them, making code changes, testing them, and fixing bugs as they come up. The "Just the code changes" section lists only the three relatively small code changes you need to make in order to get a bug-free Catch EXP feature.
+
+You'll note that "figuring it out" is a much, much longer read; this is because I try to walk you step by step through how to implement something like this, including finding functions we need to edit and reasoning about what could be causing some of the bugs we run into when setting this up from scratch. If you're not used to making these kinds of edits, or if you struggle with troubleshooting bugs, I think it might be a good idea to tough it out, read all this *mucho texto*, and see if it can teach you anything about solving the kinds of problems you run into when making code changes in Pokemon Emerald.
 
 # Figuring it out
 
@@ -320,3 +324,68 @@ Looking at the code, we can see that this is *yet another* script command that r
 ```
 
 ## Testing the BG fix
+
+Let's give it another try.
+
+https://github.com/DavidJCobb/pokeemerald/assets/831497/15f3e348-ddd4-40bb-969d-4f192c2ea813
+
+It works! The music is correct, and we don't glitch out the Pokedex test! We've implemented catch EXP.
+
+It took some digging, but we didn't actually have to change a lot of code. Let's recap...
+
+
+# Just the code changes
+
+In `data/battle_scripts_2.s`:
+
+```diff
+BattleScript_SuccessBallThrow::
+	jumpifhalfword CMP_EQUAL, gLastUsedItem, ITEM_SAFARI_BALL, BattleScript_PrintCaughtMonInfo
+	incrementgamestat GAME_STAT_POKEMON_CAPTURES
+BattleScript_PrintCaughtMonInfo::
+	printstring STRINGID_GOTCHAPKMNCAUGHTPLAYER
++	@
++	@ ROM hack edit: give catch EXP:
++	@
++	setbyte sGIVEEXP_STATE, 0
++	getexp BS_TARGET
++	@
+	trysetcaughtmondexflags BattleScript_TryNicknameCaughtMon
+```
+
+In `Cmd_getexp` in `src/battle_script_commands.c`:
+
+```diff
+// music change in wild battle after fainting a poke
+if (!(gBattleTypeFlags & BATTLE_TYPE_TRAINER) && gBattleMons[0].hp != 0 && !gBattleStruct->wildVictorySong)
+{
++    if (GetMonData(&gEnemyParty[gBattlerPartyIndexes[gBattlerTarget]], MON_DATA_POKEBALL) == ITEM_NONE) {
+        BattleStopLowHpSound();
+        PlayBGM(MUS_VICTORY_WILD);
+        gBattleStruct->wildVictorySong++;
++    }
+}
+```
+
+In `Cmd_displaydexinfo` in `src/battle_script_commands.c`:
+
+```diff
+    case 1:
+        if (!gPaletteFade.active)
+        {
+            FreeAllWindowBuffers();
++            gBattle_BG0_X = 0;
++            gBattle_BG0_Y = 0;
++            gBattle_BG1_X = 0;
++            gBattle_BG1_Y = 0;
++            gBattle_BG2_X = 0;
++            gBattle_BG2_Y = 0;
++            gBattle_BG3_X = 0;
++            gBattle_BG3_Y = 0;
+            gBattleCommunication[TASK_ID] = DisplayCaughtMonDexPage(SpeciesToNationalPokedexNum(species),
+                                                                        gBattleMons[gBattlerTarget].otId,
+                                                                        gBattleMons[gBattlerTarget].personality);
+            gBattleCommunication[0]++;
+        }
+        break;
+```
