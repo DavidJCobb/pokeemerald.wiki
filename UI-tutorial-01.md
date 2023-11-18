@@ -7,7 +7,7 @@ Here, we'll be focusing on how the GBA handles background layers and screen effe
 
 The Game Boy Advance has four *background layers* and one *object layer*. The object layer is used for sprites, and the background layer is generally used for tiled graphics. The GBA can use up to sixteen palettes at a time for the background, each of which can have sixteen colors.
 
-When you hear the word "tile," you likely think of the 16x16px grid cells that the overworld and its maps are divided into; these are the basic unit of measure for movement. In reality, however, tiles within the GBA's hardware are 8x8px. Map tiles are displayed on two of the GBA's background layers, with four background tiles on each layer arranged to form a larger 16x16px square.
+When you hear the word "tile," you likely think of the 16x16px grid cells that the overworld and its maps are divided into; these are the basic unit of measure for movement. In reality, however, tiles within the GBA's hardware are 8x8px. The overworld's 16x16px map tiles are displayed on two of the GBA's background layers, with four background tiles on each layer arranged to form a larger 16x16px square.
 
 ![An example of overworld tiles being composed of 8-by-8-pixel BG tiles. Overworld tiles use two layers, allowing Game Freak to avoid duplicating graphics for when things like treetops appear overtop of varying terrain.](https://github.com/DavidJCobb/pokeemerald/assets/831497/29994fd6-433f-4bbe-a913-d6c0aa2adb79)
 
