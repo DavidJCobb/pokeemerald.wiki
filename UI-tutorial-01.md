@@ -1,7 +1,7 @@
 
 Game Freak didn't want to have to directly manipulate the GBA's graphics at the hardware level in order to display their various menus and dialog boxes, so they wrote a large amount of code to try and move that stuff out of view and build things at a higher level of abstraction. However, they couldn't fully escape the GBA's hardware limitations. It takes at least a basic familiarity with GBA graphics programming in order to build menus without running headfirst into those limitations.
 
-Here, we'll be focusing on how the GBA handles background layers and screen effects, as these are overwhelmingly the graphics features you'll be working with the most when building menus.
+Here, we'll be focusing on how the GBA handles background layers and screen effects, as these are the graphics features you'll be working with the most when building menus. A lot of the game's menus don't use any sprites at all; just background layers.
 
 ## Background layers
 
@@ -37,7 +37,7 @@ We don't need to know terribly much about using DMA in order to make menus, but 
 
 (If you've messed around with GameShark or Action Replay codes before, you may have heard of "DMA" as an anti-cheat measure applied to Pokemon GBA games. You've likely found "anti-DMA" codes that disable these protections in order to allow you to tamper with your savedata. These references to "DMA" are actually a misuse of the term, however. The anti-cheat measure in question would more accurately be called [ASLR](https://en.wikipedia.org/wiki/Address_space_layout_randomization), and it has nothing to do with DMA at all.)
 
-What's more important to understand are the GBA's *I/O registers*. These are special memory locations that can be used to communicate with the hardware directly. For example, memory location 0x04000010 is known as `BG0HOFS`, and controls the horizontal offset (shift in position) of background layer 0. We're going to be diving into some of the I/O registers in the next section.
+What's more important to understand are the GBA's *I/O registers*. These are special memory locations that can be used to communicate with the hardware directly. For example, memory location 0x04000010 is known as `BG0HOFS`, and controls the horizontal offset (shift in position) of background layer 0. Each register holds only a single number, but some registers encode multiple pieces of information, using individual bits in the stored number. We're going to be looking at some of these I/O registers in the next sections.
 
 
 ### Screen color effects
