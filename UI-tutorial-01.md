@@ -13,7 +13,7 @@ When you hear the word "tile," you likely think of the 16x16px grid cells that t
 
 Although hardware tiles are smaller than map tiles, they still work very similarly. Backgrounds consist of two main components: the **tileset**, which defines what tiles are available to draw, and the **tilemap**, which defines the background layer's actual content as a grid that tiles can be stamped into. Each entry in the tileset is a collection of pixel data, while each entry in the tilemap is the ID of a tileset entry along with some other information (e.g. what color palette to use for the tile; whether to flip the tile horizontally or vertically; etc.).
 
-(The official terms for these concepts, in GBA graphics programming, are **characters** for tileset entries and **screen data** for the tilemap. The usual graphics mode &mdash; 16-color tiles &mdash; is referred to internally as "text mode.")
+(Sometimes, including in Game Freak's code, the tileset is referred to as **character data** and its tiles as **characters**. The usual graphics mode &mdash; 16-color tiles &mdash; is sometimes called "text mode.")
 
 VRAM can hold up to 1024 tile graphics in the tileset. The GBA's screen resolution is 240x160px, but background layers are typically 256x256px using Game Freak's settings.
 
