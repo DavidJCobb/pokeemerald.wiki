@@ -9,7 +9,7 @@ The Game Boy Advance has four *background layers* and one *object layer*. The ob
 
 When you hear the word "tile," you likely think of the 16x16px grid cells that the overworld and its maps are divided into; these are the basic unit of measure for movement. In reality, however, tiles within the GBA's hardware are 8x8px. Map tiles are displayed on two of the GBA's background layers, with four background tiles on each layer arranged to form a larger 16x16px square.
 
-![image]
+![An example of overworld tiles being composed of 8-by-8-pixel BG tiles. Overworld tiles use two layers, allowing Game Freak to avoid duplicating graphics for when things like treetops appear overtop of varying terrain.](https://github.com/DavidJCobb/pokeemerald/assets/831497/29994fd6-433f-4bbe-a913-d6c0aa2adb79)
 
 Although hardware tiles are smaller than map tiles, they still work very similarly. Backgrounds consist of two main components: the **tileset**, which defines what tiles are available to draw, and the **tilemap**, which defines the background layer's actual content as a grid that tiles can be stamped into. Each entry in the tileset is a collection of pixel data, while each entry in the tilemap is the ID of a tileset entry along with some other information (e.g. what color palette to use for the tile; whether to flip the tile horizontally or vertically; etc.).
 
@@ -22,7 +22,7 @@ VRAM can hold up to 1024 tile graphics in the tileset. The GBA's screen resoluti
 
 If you design your graphics right, you can pack a lot of artwork into a small amount of space! Here's the screen where you choose your starter: on the left, a full screen capture; on the right, just the background layers (excluding textboxes and similar); and on the bottom right, the tileset used for those graphics.
 
-![image]
+![An example of how tiles work via the starter Pokemon selection screen, as described.](https://github.com/DavidJCobb/pokeemerald/assets/831497/580e0f96-118a-4b41-9a75-cab13c59f4f3)
 
 An interesting property of background layers is that even their smallest size is larger than the GBA's screen resolution. Why would there be room for things that get cut off the edge of the screen? Because background layers can actually be moved around the screen. If you think about a side-scrolling tile-based game like Super Mario Bros., the game will often update portions of the tilemap that are off-screen, and smoothly scroll the background layer as Mario walks forward. The GBA can do the same thing. Some of Game Freak's UI designs use this effect to smoothly animate tile-based widgets, such as by having them slide onto the screen instead of just popping into existence. The main menu works by drawing all available menu items, and just moving the background if you need to scroll (e.g. scrolling past Mystery Gift to get to Options).
 
