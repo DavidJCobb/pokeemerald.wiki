@@ -89,7 +89,7 @@ So when you're defining your backgrounds, you need to make sure that their tilem
    * This means four storage locations are available for background tilesets: 0x00000 - 0x03FFF; 0x04000 - 0x04FFF; 0x08000 - 0x0BFFF; and 0x0C000 - 0x0FFFF.
    * Sprite tilesets begin at 0x10000. Emulators will often let you co-opt these for backgrounds, but that breaks on real hardware, and <code>charBaseIndex</code> is capped at 3 so you can't reach the sprite tilesets with it either.
 * For a 256x256px background layer, a tilemap is 2KB (hex: 0x800), and must be stored at an address that is a multiple of 2KB. The <code>mapBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
-   * **2KB is the same size as 64 tile graphics in the tileset. I know I'm throwing a lot of numbers at you, but if you don't mess with the background size, then one tilemap = 64 tileset graphics, and that's the number that'll get you through all this.**
+   * **2KB is the same size as 64 tile graphics in the tileset. I know I'm throwing a lot of numbers at you right now, but as long as you don't mess with the background size, this is the most important number. One tilemap = 64 tileset graphics.**
    * Since sprite data begins at 0x10000 and isn't safe to touch, that means <code>mapBaseIndex</code> should not be higher than 31 (hex: 0x1F).
    * **It's *okay* for a tilemap to overwrite unused parts of a tileset.** Every part of VRAM that isn't sprite memory is "part of a tileset;" everywhere you're allowed to place a tilemap at is "part of a tileset." Just pick a part that the tilesets aren't actually using.
    * **It's *not okay* for tilemaps to overwrite each other.**
