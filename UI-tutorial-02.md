@@ -219,7 +219,11 @@ static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
 }
 ```
 
-In the options menu, the name of an option is displayed on the left, and all of its possible values are displayed on the right, with the currently active value shown in red. The way Game Freak handles that is by calling <code>DrawOptionMenuChoice</code> for each value, with the <code>style</code> argument indicating whether we're drawing an active (<code>1</code>) or inactive (<code>0</code>) value. Game Freak's approach to this was to embed formatting codes into the start of every value name, to change the color; in <code>DrawOptionMenuChoice</code>, they copy the value name into a buffer so that they can do some byte surgery on those formatting codes to change the colors they use.
+In the options menu, the name of an option is displayed on the left, and all of its possible values are displayed on the right, with the currently active value shown in red. The way Game Freak handles that is by calling <code>DrawOptionMenuChoice</code> for each value, with the <code>style</code> argument indicating whether we're drawing an active (<code>1</code>) or inactive (<code>0</code>) value. Game Freak's approach to this was to embed formatting codes into the start of every value name, to change the color; in <code>DrawOptionMenuChoice</code>, they copy the value name into a buffer so that they can do some byte surgery on those formatting codes to change the colors they use. In other words, `dst` is a non-<code>const</code> copy of strings like this:
+
+```c
+const u8 gText_TextSpeedFast[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FAST");
+```
 
 I wonder: is there a better way to choose which color some text displays in? Well, yes, there is. In [`menu.h`](https://github.com/pret/pokeemerald/blob/master/include/menu.h), which the options menu already <code>#include</code>s, there's this function:
 
