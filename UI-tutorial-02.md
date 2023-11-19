@@ -57,7 +57,7 @@ Here are all of the possible fields:
    <dt><code>priority</code></dt>
       <dd>A value in the range [0, 3]; this controls the order in which background layers display. Lower values display on top of higher values.</dd>
    <dt><code>baseTile</code></dt>
-      <dd>This is a convenience value used by Game Freak's background layer functions. When you use those functions like `LoadBgTiles` to load tiles into a layer's tileset(s), those functions need to be told where in the tileset to place the new tiles... and whatever value you pass, the layer's <code>baseTile</code> will be added to it.</dd>
+      <dd>This is a convenience value used by Game Freak's background layer functions. When you use those functions like <code>LoadBgTiles</code> to load tiles into a layer's tileset(s), those functions need to be told where in the tileset to place the new tiles... and whatever value you pass, the layer's <code>baseTile</code> will be added to it.</dd>
 </dl>
 
 There are some important considerations to be aware of.
@@ -74,7 +74,7 @@ Here are some commonly used functions for manipulating backgrounds that have bee
    <dt><code>void ShowBg(u8 bg)</code> and <code>void HideBg(u8 bg)</code></dt>
       <dd>These show or hide the specified BG layer.</dd>
    <dt><code>void InitBgsFromTemplates(u8 bgMode, const struct BgTemplate *templates, u8 numTemplates)</code>
-      <dd>Uses a list of <code>BgTemplate</code>s to set up the GBA's background layers. You'll want to pass <code>0</code> for <code>bgMode</code>. The <code>templates</code> argument should be the name of your list variable; no ampersand needed. If your list variable is named <code>sMyCoolBackgroundList</code>, then <code>numTemplates</code> should be <code>ARRAY_COUNT(sMyCoolBackgroundList)</code>.</dd>
+      <dd>Uses a list of <code>BgTemplate</code>s to set up the GBA's background layers. You'll want to pass <code>0</code> (text mode) for <code>bgMode</code>. The <code>templates</code> argument should be the name of your list variable; no ampersand needed. If your list variable is named <code>sMyCoolBackgroundList</code>, then <code>numTemplates</code> should be <code>ARRAY_COUNT(sMyCoolBackgroundList)</code>.</dd>
    <dt><code>s32 ChangeBgX(u8 bg, s32 value, u8 op)</code> and <code>ChangeBgY</code></dt>
       <dd>These functions allow you to move the background around. The <code>op</code> should be <code>BG_COORD_SET</code>, <code>BG_COORD_ADD</code>, or <code>BG_COORD_SUB</code>. I/O registers are read-only, but these functions remember the values they've written in, so as long as you use them, you can read, add, or subtract the background's coordinates. Of course, even some of Game Freak's code ignores these functions and writes to the I/O registers directly, so when your menu opens, you should begin by using <code>BG_COORD_SET</code> to force each of your background layers to position (0, 0). The options menu does that for all four layers even though it only uses two of them.</dd>
 </dl>
