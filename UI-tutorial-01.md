@@ -51,6 +51,61 @@ These effects can be useful. The Options menu, for example, uses a screen effect
 
 ### Screen windows
 
-**TODO: WRITE ME**
+The GBA's hardware can be used to divide the screen up into four regions. Three of them are called "windows," and the fourth is the "not in any window" region. We're mainly concerned with the two rectangular regions, called Window 0 and Window 1. (There's also an "OBJ Window:" if you have any specially-marked "window sprites" on-screen, the sprites themselves are invisible, but their non-transparent pixels define what parts of the screen are in the OBJ Window.) When any windows are enabled, you can control which layers, if any, are visible within each of the four screen regions. You can also control whether the screen color effect is applied to a given region, and that's how we can cut a hole into the screen color effect.
 
-**TODO:** Once we have this section written up, we'll have covered all of the most important GBA hardware-level stuff for background layers. Then, we can move on to Game Freak's abstractions: background templates and functions for manipulating background layers; windows (as in paint windows, not screen windows); and text printers. Those should all go in the next section. The section after that should be a tutorial on making a basic menu that just prints "Hello, World!" in a framed window. Said tutorial can go over the different setup and teardown steps for various menus, as well as how to listen for input.
+(I'll mention this again when it comes up, but a quick note: Game Freak's UI code uses the term "window" to refer to something else. Personally, when I need to refer to both kinds of "window" at the same time, I tend to use "screen window" for the GBA's hardware-level window and "paint window" for Game Freak's system.)
+
+Here's the code that the options menu uses to set up this effect, with some formatting changes for legibility:
+
+```c
+SetGpuReg(REG_OFFSET_WIN0H,    0);
+SetGpuReg(REG_OFFSET_WIN0V,    0);
+SetGpuReg(REG_OFFSET_WININ,    WININ_WIN0_BG0);
+SetGpuReg(REG_OFFSET_WINOUT,   WINOUT_WIN01_BG0 | WINOUT_WIN01_BG1 | WINOUT_WIN01_CLR);
+SetGpuReg(REG_OFFSET_BLDCNT,   BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_DARKEN);
+SetGpuReg(REG_OFFSET_BLDALPHA, 0);
+SetGpuReg(REG_OFFSET_BLDY,     4);
+SetGpuReg(REG_OFFSET_DISPCNT,  DISPCNT_WIN0_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
+```
+
+We begin by setting Window 0's location and size to zero, by writing to the `WIN0H` and `WIN0V` I/O registers: these control the horizontal and vertical edges of the window. We then write to the `WININ` I/O register to control what layers are defined as existing inside of Windows 0 and 1: we set it so that background layer 0 is drawn inside of the window, but no other layers are drawn. The options list is on layer 0, and everything else is on layer 1, so theoretically, if Window 0 were positioned the wrong way, it'd punch a hole into the rest of the UI. However, when we move and resize it layer on, we'll make sure that it only displays overtop of the options list.
+
+Next, we write to the `WINOUT` I/O register, which controls what layers are visible inside of the "not in any window" region. (This register also controls the OBJ Window, but we're not using that here.) We set this register so that background layers 0 and 1 &mdash; the only layers used by this menu &mdash; and the color effect are visible for any part of the screen that Window 0 isn't covering.
+
+(This... actually isn't the best way to do things. Our only goal is to punch a hole into the screen color effect, so my preference would be to enable all background layers, and the OBJ layer (sprites), for both `WININ` and `WINOUT`. That way, the menu becomes easier to edit without mysterious issues popping up: there's no risk of you forgetting about the window setup and then wondering, "I added a new background layer and made sure to call `ShowBg` for it, so why isn't it showing up?")
+
+Once we've set up the windows, we then write to `BLDCNT`, `BLDALPHA`, and `BLDY` to set up a screen color effect that will darken the screen, but only on background layer 0.
+
+Finally, we write to `DISPCNT` to enable Window 0 and to set up sprite options.
+
+When the options window actually wants to highlight an option, to show that your cursor is on it, it uses this function:
+
+```c
+static void HighlightOptionMenuItem(u8 index)
+{
+    SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(16, DISPLAY_WIDTH - 16));
+    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(index * 16 + 40, index * 16 + 56));
+}
+```
+
+The `WIN0H` register encodes both horizontal edges of Window 0 &mdash; the left edge and the right edge &mdash; into a single number, so the `WIN_RANGE` macro exists to help us pack two numbers into one. `WIN0V` works similarly, with the top edge and bottom edge. All measurements are in pixels. So a good way to read this code is:
+
+* The options list begins 40 pixels down from the top of the screen. A single row in the options list is 16 pixels high.
+   * Therefore, the top edge of row *n* is *n* \* 16 + 40, and the bottom edge is *n* \* 16 + 56.
+* The options list is inset by 16 pixels from the left and right edges of the screen.
+   * Therefore, the left edge is always at 16, and the right edge is always at `DISPLAY_WIDTH - 16`.
+
+Something worth noting is that the `WIN_RANGE` macro doesn't cap values above 255, and that can lead to problems that are hard to understand if you're not ready for it. Due to how the two edge coordinates get combined, a right or bottom edge greater than 255 will test as 0, and will actually add to the opposing edge. This will produce a mismatched range (where the minimum is larger than the maximum), and [according to GBATEK](http://problemkaputt.de/gbatek-lcd-i-o-window-feature.htm), the GBA responds to that by forcing the bad maximum to the edge of the screen.
+
+Anyway, the effect of all of this is that we place Window 0 above the currently selected menu option. The screen color effect tries to darken all of background layer 0, but the effect is only visible outside of Window 0, so Window 0 ends up acting as a highlight.
+
+## Next steps
+
+We've now reviewed the basics of GBA graphics programming:
+
+* Four background layers, each one a 256x256px tilemap sharing one tileset (containing 1024 8x8px tiles) and sixteen palettes
+* I/O registers, as a way to talk to the GBA hardware directly
+* Screen color effects
+* Screen windows
+
+In the next part of this guide, we'll review the higher-level constructs that Game Freak has built in order to more easily manage both low-level graphics and higher-level UI designs.
