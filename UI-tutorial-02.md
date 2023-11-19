@@ -70,14 +70,14 @@ Here, let me show you. Here's mGBA's tileset viewer during the "choose your star
 
 ![Screenshot of mGBA's tileset viewer. The first "stripey tile" in the set has been clicked on, and mGBA shows its memory address as 0x06003000.](https://github.com/DavidJCobb/pokeemerald/assets/831497/a94c1fad-02ac-4f98-90f0-58b672fd7948)
 
-And here's mGBA's map viewer during that same scene, showing the tilemap for background layer 3. The "map base" is listed as memory address 0x06003000, the same memory address as the first wacky tile graphic in the tileset.
+And here's mGBA's map viewer during that same scene, showing the tilemap for background layer 3. The "map base," the beginning of the tilemap, is listed as memory address 0x06003000, the same memory address as the first wacky tile graphic in the tileset. Those weird tile graphics *are* the tilemap.
 
 ![Screenshot of mGBA's tilemap viewer. Background layer 3 is being examined, and mGBA shows its map base address as 0x06003000, the same address as the "stripey tile" in the other image.](https://github.com/DavidJCobb/pokeemerald/assets/831497/1f9d6031-9458-4ba3-bafc-14f69745fd34)
 
 So when you're defining your backgrounds, you need to make sure that their tilemaps don't overwrite each other; and when designing your tilesets, you need to make sure that the actual graphics you want to display don't overwrite the tilemaps.
 
 * Remember when I said that Game Freak didn't manage to completely hide the limits of GBA graphics, and that you'd need to know the basics of how they work in order to properly build menus? All this is what I was talking about. You have a limited memory budget for graphics data and you need to know how to spend it.
-* VRAM spans the space from 0x060**00000** to 0x060**18000**.
+* VRAM spans the space from 0x06000000 to 0x06018000. For our purposes, we only care about those last five digits.
 * A single tile in the tileset is 32 bytes (hex: 0x20 bytes).
 * A full tileset &mdash; 512 tiles &mdash; is 16KB (hex: 0x4000 bytes), and must be stored at an address that is a multiple of 16KB. The <code>charBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
    * This means four storage locations are available for background tilesets: 0x04000 - 0x04FFF; 0x08000 - 0x0BFFF; and 0x0C000 - 0x0FFFF.
