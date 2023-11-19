@@ -47,7 +47,7 @@ Here are all of the possible fields:
    <dt><code>bg</code></dt>
       <dd>The background layer that this template is for. Must be in the range [0, 3].</dd>
    <dt><code>charBaseIndex</code></dt>
-      <dd>A value in the range [0, 3]; this specifies which of the four background tilesets this background layer should use. Actually, that's not <em>entirely</em> true. A background tileset can have 512 entries, but a tile in the tilemap can specify tile IDs in the range [0, 1023], so this specifies the <em>two</em> tilesets that this background layer can use.</dd>
+      <dd>A value in the range [0, 3]; this specifies which of the four background tilesets this background layer should use. Actually, that's not <em>entirely</em> true. A background tileset can define 512 tile graphics, but a tile in the tilemap can specify tile IDs in the range [0, 1023], so this specifies the <em>two</em> tilesets that this background layer can use.</dd>
    <dt><code>mapBaseIndex</code></dt>
       <dd>This controls where in VRAM this layer's tilemap is located, in increments of 2KB (so, a value of <code>2</code> is an offset of 4KB).</dd>
    <dt><code>screenSize</code></dt>
