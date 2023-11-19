@@ -47,7 +47,7 @@ Here are all of the possible fields:
    <dt><code>bg</code></dt>
       <dd>The background layer that this template is for. Must be in the range [0, 3].</dd>
    <dt><code>charBaseIndex</code></dt>
-      <dd>A value in the range [0, 3]; this specifies which of the four background tilesets this background layer should use. Actually, that's not <em>entirely</em> true. A background tileset can define 512 tile graphics, but a tile in the tilemap can specify tile IDs in the range [0, 1023], so this specifies the <em>two</em> tilesets that this background layer can use.</dd>
+      <dd>A value in the range [0, 3]; this specifies which of the four background tilesets this background layer should use. Actually, that's not <em>entirely</em> true. A background tileset can define 512 tile graphics, but a tile in the tilemap can specify tile IDs in the range [0, 1023], so when <code>charBaseIndex</code> is 2 or lower, it specifies the <em>two</em> tilesets that this background layer can use. (When <code>charBaseIndex</code> is 3, some emulators will let you use tileset 3 and an imaginary "tileset 4," but "tileset 4" is actually sprite graphics data, and misusing it for backgrounds will produce corrupted graphics on real hardware.)</dd>
    <dt><code>mapBaseIndex</code></dt>
       <dd>This controls where in VRAM this layer's tilemap is located, in increments of 2KB (so, a value of <code>2</code> is an offset of 4KB).</dd>
    <dt><code>screenSize</code></dt>
@@ -57,7 +57,7 @@ Here are all of the possible fields:
    <dt><code>priority</code></dt>
       <dd>A value in the range [0, 3]; this controls the order in which background layers display. Lower values display on top of higher values.</dd>
    <dt><code>baseTile</code></dt>
-      <dd>This is a convenience value used by Game Freak's background layer functions. When you use those functions like <code>LoadBgTiles</code> to load tiles into a layer's tileset(s), those functions need to be told where in the tileset to place the new tiles... and whatever value you pass, the layer's <code>baseTile</code> will be added to it.</dd>
+      <dd>This is a convenience value used by Game Freak's background layer functions. When you use those functions like <code>LoadBgTiles</code> to load tiles into a layer's tileset(s), those functions need to be told where in the tileset to place the new tiles... and whatever value you pass, the layer's <code>baseTile</code> will be added to it. It is easiest to leave this at 0, for reasons we'll get into when we talk about UI windows.</dd>
 </dl>
 
 ### Making sure that things don't overwrite each other
@@ -78,9 +78,8 @@ So when you're defining your backgrounds, you need to make sure that their tilem
 
 * Remember when I said that Game Freak didn't manage to completely hide the limits of GBA graphics, and that you'd need to know the basics of how they work in order to properly build menus? All this is what I was talking about. You have a limited memory budget for graphics data and you need to know how to spend it.
 * VRAM spans the space from 0x06000000 to 0x06018000. For our purposes, we only care about those last five digits.
-* A single tile in the tileset is 32 bytes (hex: 0x20 bytes).
-* A full tileset &mdash; 512 tiles &mdash; is 16KB (hex: 0x4000 bytes), and must be stored at an address that is a multiple of 16KB. The <code>charBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
-   * This means four storage locations are available for background tilesets: 0x04000 - 0x04FFF; 0x08000 - 0x0BFFF; and 0x0C000 - 0x0FFFF.
+* A single tile in the tileset is 32 bytes. A full tileset &mdash; 512 tiles &mdash; is 16KB (hex: 0x4000 bytes), and must be stored at an address that is a multiple of 16KB. The <code>charBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
+   * This means four storage locations are available for background tilesets: 0x00000 - 0x03FFF; 0x04000 - 0x04FFF; 0x08000 - 0x0BFFF; and 0x0C000 - 0x0FFFF.
    * Sprite tilesets begin at 0x10000. Emulators will often let you co-opt these for backgrounds, but that breaks on real hardware, and <code>charBaseIndex</code> is capped at 3 so you can't reach the sprite tilesets with it either.
 * For a 256x256px background layer, a tilemap is 2KB (hex: 0x800), and must be stored at an address that is a multiple of 2KB. The <code>mapBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
    * 2KB is the same size as 64 tile graphics in the tileset.
@@ -173,7 +172,16 @@ Here are the fields on a <code>WindowTemplate</code>:
       <dd>This is a very important setting: we have to choose where in the tileset we'll place this window's contents. This value, plus the background layer's <code>baseTile</code>, is the ID of the first tile in the tileset that will be overwritten and used for the window's contents. If you don't set <code>baseBlock</code> values correctly, then windows may overwrite each others' tiles, or they may overwrite a background layer's tilemap.</dd>
 </dl>
 
-A window will use *width \* height* many tiles in both the tileset and the tilemap. Remember when we went over background templates and how you need to decide where things are arranged in VRAM, so that nothing overwrites each other? I said that you need to decide where in the tileset you load your graphics to, so that the tilemap doesn't conflict with portions of the tileset that you're actively using. Well, windows count as "loading graphics:" you are using portions of the tileset for your window, so you need to be mindful of how many tiles your window will consume, and make sure that your tilemap isn't in the way. So your window uses *width \* height* many tiles in the tileset, starting from <code>baseBlock</code> plus the background layer's base tile. You'll want to keep your <code>BgTemplate</code> list near your <code>WindowTemplate</code> list, so you can see them both at once and edit them in tandem.
+### Making sure that things don't overwrite each other (yes, we're still doing this)
+
+Remember when we went over background templates and how you need to decide where things are arranged in VRAM, so that nothing overwrites each other? I said that you need to decide where in the tileset you load your graphics to, so that the tilemap doesn't conflict with portions of the tileset that you're actively using. Well, windows count as "loading graphics:" you are using portions of the tileset for your window, so you need to be mindful of how many tiles your window will consume, and make sure that your tilemap isn't in the way.
+
+* A background layer's tilemap always takes up as much space as 64 tileset graphics. Multiply the layer's <code>mapBaseIndex</code> by 64 to get the first tileset ID that the tilemap overlaps with.
+* A window will use *width \* height* many tiles in the tileset. The specific tileset IDs that the window uses are determined by its `baseBlock` and the background layer's `baseTile` (add them to find the first ID), and the window's `width` and `height` (multiply them to find the number of IDs used).
+   * When we went over `BgTemplate`s, I mentioned that it's easiest to leave the backgrond layer's `baseTile` at zero. This is why. If you leave it at zero, then you just have to worry about the windows' `baseBlock`.
+* Menus will typically clear VRAM when they're opened, so **the only tiles in the tileset that are used are the tiles you devote to your windows, and any extra graphics you decide to load**. Everything goes where *you* put it, and you *can* place things wherever makes the most sense to you.
+
+You'll want to keep your <code>BgTemplate</code> list near your <code>WindowTemplate</code> list, so you can see them both at once and edit them in tandem.
 
 Or, you can just YOLO it, pick values that seem like they'll work well enough, and then double-check things in your emulator's tileset and tilemap viewers to make sure there's no overlap. If things display oddly and it looks like the tileset graphics are oddly close to one another, then you can make trial-and-error fixes to <code>baseBlock</code> or one of the other knobs and dials you need to turn.
 
