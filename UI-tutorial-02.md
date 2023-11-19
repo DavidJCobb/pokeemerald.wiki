@@ -39,7 +39,9 @@ static const struct BgTemplate sOptionMenuBgTemplates[] =
 };
 ```
 
-You'll notice that they're not actually defined in order. The definition for background layer 0 comes after the definition for background layer 1; that's what that `bg` field indicates. Here are all of the possible fields:
+Note that they're not actually defined in order. You can define the layers in any order; it's the `bg` field which indicates what layer a given definition applies to. For whatever reason, when they wrote this menu, Game Freak defined layer 0 after they defined layer 1.
+
+Here are all of the possible fields:
 
 <dl>
    <dt><code>bg</code></dt>
