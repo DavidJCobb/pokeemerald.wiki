@@ -84,4 +84,202 @@ Not to be confused with the GBA's hardware-level screen windows, Game Freak has 
 
 Think about text in the Pokemon GBA games versus text in the classic Game Boy and Game Boy Color games. The old games used a monospaced font where each symbol fit exactly inside of an 8x8px tile, so they could just load the character set into the VRAM tileset and then reference characters within the tilemap. However, the GBA games were the first to use a proportional font, where the width of each symbol varies, and they didn't burn an entire tile on each character: a lowercase I and a lowercase L would appear flush against each other, sharing on-screen tiles if necessary. This of course means that wherever text is being drawn, every tilemap entry needs its own, unique, tileset entry: if you take a screenshot of some text from Pokemon Emerald and cut out a random 8x8px tile, odds are you're going to end up with a unique fragment of sliced letters that isn't repeated anywhere else on-screen. If you're displaying text in a 5x2-tile region, you'll need 5 times 2 = 10 tiles in the tileset to draw that text onto.
 
-That is the problem that Game Freak's window system is meant to solve. A window defines a rectangular area in a background layer where Game Freak plans on drawing text or similarly arbitrary graphics, and the window system will reserve as many tiles as that rectangular area needs.
+That is the problem that Game Freak's window system is meant to solve. A window defines a rectangular area in a background layer where Game Freak plans on drawing text or similarly arbitrary graphics, and the window system will reserve as many tiles in the VRAM tileset as that rectangular area needs.
+
+Here are the window definitions from the options menu, formatted for legibility:
+
+```c
+enum
+{
+    WIN_HEADER,
+    WIN_OPTIONS
+};
+
+// -snip-
+
+static const struct WindowTemplate sOptionMenuWinTemplates[] =
+{
+    [WIN_HEADER] = {
+        .bg = 1,
+        .tilemapLeft = 2,
+        .tilemapTop  = 1,
+        .width       = 26,
+        .height      = 2,
+        .paletteNum  = 1,
+        .baseBlock   = 2
+    },
+    [WIN_OPTIONS] = {
+        .bg = 0,
+        .tilemapLeft = 2,
+        .tilemapTop  = 5,
+        .width       = 26,
+        .height      = 14,
+        .paletteNum  = 1,
+        .baseBlock   = 0x36
+    },
+    DUMMY_WIN_TEMPLATE
+};
+```
+
+Throughout the menu's code, windows are identified by the ID &mdash; their index in the list of templates &mdash; so the code uses an enum in order to give meaningful names to those IDs. The <code>DUMMY_WIN_TEMPLATE</code> constant marks the end of the list.
+
+Here are the fields on a <code>WindowTemplate</code>:
+
+<dl>
+   <dt><code>bg</code></dt>
+      <dd>The background layer that this window will be drawn on.</dd>
+   <dt><code>tilemapLeft</code></dt>
+      <dd>The X-coordinate of the window's left edge within the background layer's tilemap &mdash; so, it's measured in tiles, not pixels.</dd>
+   <dt><code>tilemapTop</code></dt>
+      <dd>The Y-coordinate of the window's top edge within the background layer's tilemap.</dd>
+   <dt><code>width</code></dt>
+      <dd>The width of the window, in tiles.</dd>
+   <dt><code>height</code></dt>
+      <dd>The height of the window, in tiles.</dd>
+   <dt><code>paletteNum</code></dt>
+      <dd>Which of the 16 available background color palettes to use. Each individual tile in a background layer's tilemap can be set to use any of these 16 palettes; for simplicity's sake, Game Freak's code will force all of the window's tiles to use the palette we specify.</dd>
+   <dt><code>baseBlock</code></dt>
+      <dd>This is a very important setting: we have to choose which section of the tileset will be used for this window's contents. This value, plus the background layer's <code>baseTile</code>, is the ID of the first tile in the tileset that will be overwritten and used for the window's contents. If you don't set <code>baseBlock</code> values correctly, then windows may overwrite each others' tiles, or other tiles that are important for the background layer.</dd>
+</dl>
+
+A window will use *width \* height* many tiles. Additionally, backgrounds are filled with tile ID 0 by default, and by convention that's meant to be a fully transparent tile. This means that if you use a <code>baseBlock</code> value of 0, you'll actually overwrite that transparent tile and flood-fill the entire background layer, even if you don't intentionally draw over it all. As such, it's best to have <code>baseBlock</code> start at 1, and we can see that for the options window, Game Freak actually started from 2.
+
+The `WIN_HEADER` window, used to display the menu title, has a <code>baseBlock</code> of 2, a width of 26 tiles, and a height of 2 tiles; this means that it skips the first two tiles in the tileset, and consumes the next 52 tiles, ending just before tile ID 54. The next layer is `WIN_OPTIONS`, which uses a <code>baseBlock</code> of 54 (written in hex as 0x36); we can see that it avoids overlapping with the portions of the tileset that are consumed by `WIN_HEADER`.
+
+One last note: there's a limit on how many windows can exist at once. It's a pretty big limit &mdash; <code>NUM_WINDOWS</code>, or 32 in the vanilla game &mdash; but it's worth remembering that everywhere you want to print text requires a window, so complex screens like the Pokemon summary screen can use a lot of windows.
+
+
+### Functions that manipulate windows
+
+Here are some commonly used functions for manipulating these windows.
+
+<dl>
+   <dt><code>bool16 InitWindows(const struct WindowTemplate *templates)</code></dt>
+      <dd>This function takes a list of windows as its argument, and initializes them. It relies on <code>DUMMY_WIN_TEMPLATE</code> being the last list element; forget to include that, and it won't know where the list ends!</dd>
+   <dt><code>void FillWindowPixelBuffer(u8 windowId, u8 fillValue);</code></dt>
+      <dd>This function fills the window's entire area with a solid color. The color should be specified as <code>PIXEL_FILL(n)</code> where <code>n</code> should be replaced with a color index within the window's 16-color palette.</dd>
+   <dt><code>void BlitBitmapToWindow(u8 windowId, const u8 *pixels, u16 x, u16 y, u16 width, u16 height)</code></dt>
+      <dd>Copy the 4-bits-per-pixel image located at <code>pixels</code> to the specified window, displaying it at the given coordinates (in pixels) and cropping(?) it to the given size (in pixels).</dd>
+   <dt><code>void CopyWindowToVram(u8 windowId, u8 mode);</code></dt>
+      <dd>
+         <p>When you draw to a window using text printers (we'll get to those) or functions like <code>FillWindowPixelRect</code>, you're actually drawing to a <em>copy</em> of the window's tilemap maintained in RAM. This allows you to fully draw a window's contents and then push them to VRAM via DMA when you're done, so that the user doesn't potentially see individual parts of the window while you're drawing them. The <code>mode</code> parameter should be one of the following:</p>
+         <dl>
+            <dt>COPYWIN_NONE</dt>
+               <dd>Does nothing.</dd>
+            <dt>COPYWIN_MAP</dt>
+               <dd>Only updates the window's tilemap, not its tileset. Given what windows are for, this won't usually be what you want.</dd>
+            <dt>COPYWIN_GFX</dt>
+               <dd>Only updates the window's tileset, not its tilemap.</dd>
+            <dt>COPYWIN_FULL</dt>
+               <dd>Updates the window's tileset and tilemap. This is the best option to <em>guarantee</em> that your changes are displayed.</dd>
+         </dl>
+      </dd>
+</dl>
+
+
+## Text printers
+
+Displaying text is one of the main use cases for windows, so how do we actually do it? The more accurate question would be, what do we do it *with*?
+
+Think about the different ways text is displayed in Pokemon Emerald. Sometimes, it appears instantly, as on most of the UI. However, text can also be printed one character at a time, with the game waiting until all of the text is fully printed before performing some action (or letting the player perform some action, like advancing to the next line of character dialogue). Game Freak built a system to manage this: **text printers**.
+
+Here's a typical text-printing call, taken from the options menu:
+
+```c
+AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, gText_Option, 8, 1, TEXT_SKIP_DRAW, NULL);
+```
+
+You can see that we specify a window ID, a font, the text to print, and the X and Y coordinates (in pixels, relative to the window's top-left corner) to print it at. The last two parameters, however, are particularly interesting: one is the speed at which we should print the text, and the next is a "callback" &mdash; a function pointer to call when the text is finished printing. We've specified `TEXT_SKIP_DRAW` as our speed, which means that the text actually prints instantly; and since we know the text will print instantly, and not at some point in the future, we don't need a callback, so we just pass <code>NULL</code> for that.
+
+Bear in mind that this modifies the window's tileset in RAM. Your text won't show up on-screen unless and until you call <code>CopyWindowToVram</code> as discussed above.
+
+...
+
+...
+
+Hey, wanna see something cursed, and learn how to control text colors at the same time? This is from the options menu:
+
+```c
+static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
+{
+    u8 dst[16];
+    u16 i;
+
+    for (i = 0; *text != EOS && i < ARRAY_COUNT(dst) - 1; i++)
+        dst[i] = *(text++);
+
+    if (style != 0)
+    {
+        dst[2] = TEXT_COLOR_RED;
+        dst[5] = TEXT_COLOR_LIGHT_RED;
+    }
+
+    dst[i] = EOS;
+    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, dst, x, y + 1, TEXT_SKIP_DRAW, NULL);
+}
+```
+
+In the options menu, the name of an option is displayed on the left, and all of its possible values are displayed on the right, with the currently active value shown in red. The way Game Freak handles that is by calling <code>DrawOptionMenuChoice</code> for each value, with the <code>style</code> argument indicating whether we're drawing an active (<code>1</code>) or inactive (<code>0</code>) value. Game Freak's approach to this was to embed formatting codes into the start of every value name, to change the color; in <code>DrawOptionMenuChoice</code>, they copy the value name into a buffer so that they can do some byte surgery on those formatting codes to change the colors they use.
+
+I wonder: is there a better way to choose which color some text displays in? Well, yes, there is. In [`menu.h`](https://github.com/pret/pokeemerald/blob/master/include/menu.h), which the options menu already <code>#include</code>s, there's this function:
+
+```c
+void AddTextPrinterParameterized3(u8 windowId, u8 fontId, u8 left, u8 top, const u8 *color, s8 speed, const u8 *str);
+```
+
+The <code>color</code> argument should be an array of three bytes defining the background, foreground, and shadow colors for the text. Each byte should be the index of a color in the window's 16-color palette. Remember: text is drawn right onto the tiles in the window's background tileset, so it uses the same palette as the window itself.
+
+So if we wanted to, we could rewrite <code>DrawOptionMenuChoice</code> like this:
+
+```c
+static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
+{
+    u8 colors[3]; // background, foreground, shadow, as palette indices
+    colors[0] = 1;
+    colors[1] = 6;
+    colors[2] = 7;
+    if (style != 0)
+    {
+        colors[1] = TEXT_COLOR_RED;
+        colors[2] = TEXT_COLOR_LIGHT_RED;
+    }
+
+    AddTextPrinterParameterized3(WIN_OPTIONS, FONT_NORMAL, x, y + 1, colors, TEXT_SKIP_DRAW, text);
+
+    //
+    // NOTE: This wouldn't actually work in the options menu, unless you also edited the value names 
+    //       in `strings.c` to remove the formatting codes that Game Freak was doing surgery on in 
+    //       their code. Those formatting codes would override the colors we're setting here.
+    //
+}
+```
+
+### An important note on animated text
+
+We've reviewed text that prints instantly, but what if you want text that prints one character at a time, like dialogue shown on the overworld? In that case, for the text speed argument in functions like <code>AddTextPrinterParameterized</code>, you'd pass the number of frames to wait between each character... but there's something important that we need to understand about text printers, when we do that.
+
+When a text printer is displaying text over time rather than instantly, the printer itself needs to be stored over time, because the printer keeps track of the state of text printing &mdash; how much text we've printed, what colors we're printing with, where within the window the next character will be printed to, and so on. There's a limit on how many text printers can exist simultaneously, and that limit is <code>NUM_WINDOWS</code> &mdash; 32 in the vanilla game. Instant text printers, using <code>TEXT_SKIP_DRAW</code>, don't contribute to this limit. That's because they don't need to be stored over time: when the text-printing code sees that you're asking for instant text, it'll just create a text printer, run it in full, and then discard the printer immediately.
+
+
+### Functions related to text
+
+Here are some of the useful functions for printing text. At minimum, you'll need to include [`text.h`](https://github.com/pret/pokeemerald/blob/master/gflib/text.h).
+
+<dl>
+   <dt><code>s32 GetStringWidth(u8 fontId, const u8 *str, s16 letterSpacing)</code></dt>
+      <dd>Returns the width of a piece of text, in pixels. For <code>letterSpacing</code>, you can usually pass 0. If you want to do things like centering or right-aligning text within a column, you'll need to know its width and do some math.</dd>
+   <dt><code>u16 AddTextPrinterParameterized(u8 windowId, u8 fontId, const u8 *str, u8 x, u8 y, u8 speed, void (*callback)(struct TextPrinterTemplate *, u16))</code></dt>
+      <dd>A basic function for printing text. For non-instant text, this returns the ID of the text printer being used.</dd>
+   <dt><code>u16 AddTextPrinterParameterized2(u8 windowId, u8 fontId, const u8 *str, u8 speed, void (*callback)(struct TextPrinterTemplate *, u16), u8 fgColor, u8 bgColor, u8 shadowColor)</code> from <a href="https://github.com/pret/pokeemerald/blob/master/include/menu.h"><code>menu.h</code></a></dt>
+      <dd>A basic function for printing text, with color options passed individually. For non-instant text, this returns the ID of the text printer being used.</dd>
+   <dt><code>void AddTextPrinterParameterized3(u8 windowId, u8 fontId, u8 left, u8 top, const u8 *color, s8 speed, const u8 *str)</code> from <a href="https://github.com/pret/pokeemerald/blob/master/include/menu.h"><code>menu.h</code></a></dt>
+      <dd>A basic function for printing text, with color options passed as an array, and no callback argument.</dd>
+   <dt><code>void AddTextPrinterParameterized4(u8 windowId, u8 fontId, u8 x, u8 y, u8 letterSpacing, u8 lineSpacing, const u8 *color, s8 speed, const u8 *str)</code> from <a href="https://github.com/pret/pokeemerald/blob/master/include/menu.h"><code>menu.h</code></a></dt>
+      <dd>A basic function for printing text, with color options passed as an array, letter and line spacing options, and no callback argument.</dd>
+   <dt><code>void AddTextPrinterParameterized5(u8 windowId, u8 fontId, const u8 *str, u8 left, u8 top, u8 speed, void (*callback)(struct TextPrinterTemplate *, u16), u8 letterSpacing, u8 lineSpacing)</code> from <a href="https://github.com/pret/pokeemerald/blob/master/include/menu.h"><code>menu.h</code></a></dt>
+      <dd>A basic function for printing text, with letter and line spacing options.</dd>
+   <dt><code>bool16 AddTextPrinter(struct TextPrinterTemplate *template, u8 speed, void (*callback)(struct TextPrinterTemplate *, u16))</code></dt>
+      <dd>A text-printing function where instead of passing a bunch of arguments, you pass a pointer to a <code>TextPrinterTemplate</code> struct that you have manually configured. If one of the overloads above doesn't have the particular combination of options you want, then this'll get you sorted.</dd>
+   <dt><code>u8 GetPlayerTextSpeedDelay(void)</code> from <a href="https://github.com/pret/pokeemerald/blob/master/include/menu.h"><code>menu.h</code></a></dt>
+      <dd>Retrieves the player's text speed in a form you can pass to one of the text-printing functions.</dd>
+</dl>
