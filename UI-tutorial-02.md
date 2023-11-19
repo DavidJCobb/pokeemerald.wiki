@@ -83,9 +83,9 @@ So when you're defining your backgrounds, you need to make sure that their tilem
    * Sprite tilesets begin at 0x10000. Emulators will often let you co-opt these for backgrounds, but that breaks on real hardware, and <code>charBaseIndex</code> is capped at 3 so you can't reach the sprite tilesets with it either.
 * For a 256x256px background layer, a tilemap is 2KB (hex: 0x800), and must be stored at an address that is a multiple of 2KB. The <code>mapBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
    * 2KB is the same size as 64 tile graphics in the tileset.
-   * Since sprite data begins ta 0x10000 and isn't safe to touch, that means <code>mapBaseIndex</code> should not be higher than 31 (hex: 0x1F).
-   * **It's okay for a tilemap to overwrite unused parts of a tileset. All of the memory you're even allowed to store tilemaps in is part of one tileset or another.**
-   * **It's not okay for tilemaps to overwrite each other.**
+   * Since sprite data begins at 0x10000 and isn't safe to touch, that means <code>mapBaseIndex</code> should not be higher than 31 (hex: 0x1F).
+   * **It's *okay* for a tilemap to overwrite unused parts of a tileset.** Every part of VRAM that isn't sprite memory is "part of a tileset;" everywhere you're allowed to place a tilemap at is "part of a tileset." Just pick a part that the tilesets aren't actually using.
+   * **It's *not okay* for tilemaps to overwrite each other.**
 * If you increase the background layer size, then you also increase the tilemap size. A double-size layer (256x512px or 512x256px) is 4KB (hex: 0x1000), the same size as 128 tile graphics in the tileset. A quadruple-size layer (512x512px) is 8KB (hex: 0x2000), the same size as 256 tile graphics in the tileset.
 
 If you use 256x256px background layers, then avoiding overlap between your tilemaps is as easy as giving each background layer a different <code>mapBaseIndex</code>. Avoiding overlap between the tilemaps and the tilesets requires knowing how many tile graphics you need in your tileset, knowing where they're going to load (because you control *that*, too), and using the <code>mapBaseIndex</code> to place the tilemap so that it's out of the way of whatever amount of memory your tileset's graphics will consume.
