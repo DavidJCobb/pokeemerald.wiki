@@ -88,9 +88,9 @@ So when you're defining your backgrounds, you need to make sure that their tilem
    * **It's *not okay* for tilemaps to overwrite each other.**
 * If you increase the background layer size, then you also increase the tilemap size. A double-size layer (256x512px or 512x256px) is 4KB (hex: 0x1000), the same size as 128 tile graphics in the tileset. A quadruple-size layer (512x512px) is 8KB (hex: 0x2000), the same size as 256 tile graphics in the tileset.
 
-If you use 256x256px background layers, then avoiding overlap between your tilemaps is as easy as giving each background layer a different <code>mapBaseIndex</code>. Avoiding overlap between the tilemaps and the tilesets requires knowing how many tile graphics you need in your tileset, knowing where they're going to load (because you control *that*, too), and using the <code>mapBaseIndex</code> to place the tilemap so that it's out of the way of whatever amount of memory your tileset's graphics will consume.
+If you use 256x256px background layers, then avoiding overlap between your tilemaps is as easy as giving each background layer a different <code>mapBaseIndex</code>. Safely overlapping the tilemaps and the tilesets requires knowing how many tile graphics you need in your tileset, knowing where they're going to load (because you control *that*, too), and using the <code>mapBaseIndex</code> to place the tilemap so that it's out of the way of whatever amount of memory your tilesets' graphics will consume.
 
-Looking back at the options menu's <code>BgTemplate</code>s, we see that they define two different layers with different <code>mapBaseIndex</code> values, 30 and 31: so, the VRAM regions [0x0F000, 0x0F800) and [0x0F800, 0x10000). Layer 1 is set to display overtop of layer 0, but otherwise, there's not much that differs between the two.
+Looking back at the options menu's <code>BgTemplate</code>s, we see that they define two different layers with different <code>mapBaseIndex</code> values, 30 and 31: so, the VRAM regions 0x0F000 - 0x0F7FF and 0x0F800 - 0xFFFF. Layer 1 is set to display overtop of layer 0, but otherwise, there's not much that differs between the two.
 
 ### Functions that manipulate backgrounds
 
