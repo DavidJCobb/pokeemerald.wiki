@@ -15,10 +15,11 @@ Although hardware tiles are smaller than map tiles, they still work very similar
 
 (Sometimes, including in Game Freak's code, the tileset is referred to as **character data** and its tiles as **characters**. The usual graphics mode &mdash; 16-color tiles &mdash; is sometimes called "text mode.")
 
-VRAM can hold up to 1024 tile graphics in the tileset. The GBA's screen resolution is 240x160px, but background layers are typically 256x256px using Game Freak's settings.
+VRAM can hold up to 2048 BG tile graphics (i.e. tileset entries) split across four tilesets (512 tiles per). The GBA's screen resolution is 240x160px, but background layers are typically 256x256px using Game Freak's settings.
 
+* VRAM in its entirety is 96KB.
 * If you were to store a 256x256px image at four bits per pixel, it'd take up 32KB. Four such images would be 128KB.
-* A tileset defining 1024 tile graphics, each 8x8px at four bits per pixel, is 32KB. A 256x256px tilemap (using two bytes per tile) is 2KB, so four such tilemaps is 8KB. This means that the GBA's VRAM layout can store four 256x256px images sharing a tileset using just 40KB, nearly a third of the space used by the non-tiled approach.
+* Given 8x8px tiles at four bits per pixel, a tileset with 512 entries is 16KB; four such tilesets add up to 64KB. A 256x256px tilemap (using two bytes per tile) is 2KB, so four such tilemaps is 8KB. This means that the GBA's VRAM layout can store four 256x256px images and their tilesets using just 72KB, roughly two thirds of the space used by the non-tiled approach.
 
 If you design your graphics right, you can pack a lot of artwork into a small amount of space! Here's the screen where you choose your starter: on the left, a full screen capture; on the right, just the background layers (excluding textboxes and similar); and on the bottom right, the tileset used for those graphics.
 
@@ -103,7 +104,9 @@ Anyway, the effect of all of this is that we place Window 0 above the currently 
 
 We've now reviewed the basics of GBA graphics programming:
 
-* Four background layers, each one a 256x256px tilemap sharing one tileset (containing 1024 8x8px tiles) and sixteen palettes
+* Four background tilesets, each containing 512 tiles (8x8px, 4bpp)
+* Four background layers, each one a 256x256px tilemap
+* Sixteen background color palettes, each one containing 16 colors
 * I/O registers, as a way to talk to the GBA hardware directly
 * Screen color effects
 * Screen windows
