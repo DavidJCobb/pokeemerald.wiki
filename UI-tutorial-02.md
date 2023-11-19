@@ -47,7 +47,11 @@ Here are all of the possible fields:
    <dt><code>bg</code></dt>
       <dd>The background layer that this template is for. Must be in the range [0, 3].</dd>
    <dt><code>charBaseIndex</code></dt>
-      <dd>A value in the range [0, 3]; this specifies which of the four background tilesets this background layer should use. Actually, that's not <em>entirely</em> true. A background tileset can define 512 tile graphics, but a tile in the tilemap can specify tile IDs in the range [0, 1023], so when <code>charBaseIndex</code> is 2 or lower, it specifies the <em>two</em> tilesets that this background layer can use. (When <code>charBaseIndex</code> is 3, some emulators will let you use tileset 3 and an imaginary "tileset 4," but "tileset 4" is actually sprite graphics data, and <a href="https://www.coranac.com/tonc/text/regbg.htm#ssec-map-subtle">misusing it for backgrounds will produce corrupted graphics on real hardware</a>.)</dd>
+      <dd>
+         <p>A value in the range [0, 3]; this specifies which of the four background tilesets this background layer should use.</p>
+         <p>Actually, that's not <em>entirely</em> true. A background tileset can define 512 tile graphics, but a tile in the tilemap can specify tile IDs in the range [0, 1023], so when <code>charBaseIndex</code> is 2 or lower, it specifies the <em>two</em> tilesets that this background layer can use. Neat!</p>
+         <p>(When <code>charBaseIndex</code> is 3, some emulators will let you use tileset 3 and an imaginary "tileset 4," but "tileset 4" is actually sprite graphics data, and <a href="https://www.coranac.com/tonc/text/regbg.htm#ssec-map-subtle">misusing it for backgrounds will produce corrupted graphics on real hardware</a>.)</p>
+      </dd>
    <dt><code>mapBaseIndex</code></dt>
       <dd>This controls where in VRAM this layer's tilemap is located, in increments of 2KB (so, a value of <code>2</code> is an offset of 4KB).</dd>
    <dt><code>screenSize</code></dt>
@@ -57,7 +61,10 @@ Here are all of the possible fields:
    <dt><code>priority</code></dt>
       <dd>A value in the range [0, 3]; this controls the order in which background layers display. Lower values display on top of higher values.</dd>
    <dt><code>baseTile</code></dt>
-      <dd>This is a convenience value used by Game Freak's background layer functions. When you use those functions like <code>LoadBgTiles</code> to load tiles into a layer's tileset(s), those functions need to be told where in the tileset to place the new tiles... and whatever value you pass, the layer's <code>baseTile</code> will be added to it. It is easiest to leave this at 0, for reasons we'll get into when we talk about UI windows.</dd>
+      <dd>
+         <p>This is a convenience value used by Game Freak's background layer functions. When you use those functions like <code>LoadBgTiles</code> to load tiles into a layer's tileset(s), those functions need to be told where in the tileset to place the new tiles... and whatever value you pass, the layer's <code>baseTile</code> will be added to it.</p>
+         <p>It is easiest to leave this at 0, for reasons we'll get into when we talk about UI windows.</p>
+      </dd>
 </dl>
 
 ### Making sure that things don't overwrite each other
