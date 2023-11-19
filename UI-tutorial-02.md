@@ -60,11 +60,37 @@ Here are all of the possible fields:
       <dd>This is a convenience value used by Game Freak's background layer functions. When you use those functions like <code>LoadBgTiles</code> to load tiles into a layer's tileset(s), those functions need to be told where in the tileset to place the new tiles... and whatever value you pass, the layer's <code>baseTile</code> will be added to it.</dd>
 </dl>
 
+### Making sure that things don't overwrite each other
+
 There are some important considerations to be aware of.
 
-The <code>mapBaseIndex</code> needs to be chosen so that your different background layers don't try to put their tilemaps in the same place; otherwise, one layer's tilemap will accidentally overwrite the other layer's tilemap. If you leave the layer sizes all at 256x256px (<code>screenSize</code> set to <code>0</code>), as Game Freak generally does, then avoiding that problem is as easy as just giving each background layer a different number for <code>mapBaseIndex</code>, counting up from 0; this is because <code>mapBaseIndex</code> is in increments of 2KB, and a 256x256px layer's tilemap takes up exactly 2KB of space. However, doubling the layer size (to tall or wide) will double the tilemap size, so you'll need to adjust the <code>mapBaseIndex</code> values to compensate for that. For example, if layer 0 is 256x512px (double-size) and layer 1 is 256x256px (single-size), then you'll need to use map base indices 0 and 2, skipping 1, because that first layer will take up two spots.
+Tilesets and tilemaps exist in the same *address space*, the same *region of memory*. There's 96KB of VRAM used to store tilesets and tilemaps for the backgrounds, as well as the tiles that make up sprites. There's nothing which says, "The tilesets have to go over *here* and the tilemaps have to go over *there.*" *You decide where they go* when you write your <code>BgTemplate</code>, and if you define things incorrectly, you can have one bulldoze the other by mistake. In fact, if you use your emulator's tile viewer to look at the tileset used in scenes like choosing your starter, you'll likely see some garbled graphics that look like strange vertical stripes: the emulator is showing all of VRAM as if it were a tileset, and those stripes are tile*map* data being misinterpreted as tile*set* data.
 
-Looking back at the options menu's <code>BgTemplate</code>s, we see that they define two different layers with different <code>mapBaseIndex</code> values. Layer 1 is set to display overtop of layer 0, but otherwise, there's not much that differs between the two.
+Here, let me show you. Here's mGBA's tileset viewer during the "choose your starter" scene. I've clicked on the first weird stripey tile in the tileset, and mGBA is showing its memory address: 0x06003000.
+
+![Screenshot of mGBA's tileset viewer. The first "stripey tile" in the set has been clicked on, and mGBA shows its memory address as 0x06003000.](https://github.com/DavidJCobb/pokeemerald/assets/831497/a94c1fad-02ac-4f98-90f0-58b672fd7948)
+
+And here's mGBA's map viewer during that same scene, showing the tilemap for background layer 3. The "map base" is listed as memory address 0x06003000, the same memory address as the first wacky tile graphic in the tileset.
+
+![Screenshot of mGBA's tilemap viewer. Background layer 3 is being examined, and mGBA shows its map base address as 0x06003000, the same address as the "stripey tile" in the other image.](https://github.com/DavidJCobb/pokeemerald/assets/831497/1f9d6031-9458-4ba3-bafc-14f69745fd34)
+
+So when you're defining your backgrounds, you need to make sure that their tilemaps don't overwrite each other; and when designing your tilesets, you need to make sure that the actual graphics you want to display don't overwrite the tilemaps.
+
+* VRAM spans the space from 0x060**00000** to 0x060**18000**.
+* A single tile in the tileset is 32 bytes (hex: 0x20 bytes).
+* A full tileset &mdash; 512 tiles &mdash; is 16KB (hex: 0x4000 bytes), and must be stored at an address that is a multiple of 16KB. The <code>charBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
+   * This means four storage locations are available for background tilesets: 0x04000 - 0x04FFF; 0x08000 - 0x0BFFF; and 0x0C000 - 0x0FFFF.
+   * Sprite tilesets begin at 0x10000. Emulators will often let you co-opt these for backgrounds, but that breaks on real hardware, and <code>charBaseIndex</code> is capped at 3 so you can't reach the sprite tilesets with it either.
+* For a 256x256px background layer, a tilemap is 2KB (hex: 0x800), and must be stored at an address that is a multiple of 2KB. The <code>mapBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
+   * 2KB is the same size as 64 tile graphics in the tileset.
+   * Since sprite data begins ta 0x10000 and isn't safe to touch, that means <code>mapBaseIndex</code> should not be higher than 31 (hex: 0x1F).
+   * **It's okay for a tilemap to overwrite unused parts of a tileset. All of the memory you're even allowed to store tilemaps in is part of one tileset or another.**
+   * **It's not okay for tilemaps to overwrite each other.**
+* If you increase the background layer size, then you also increase the tilemap size. A double-size layer (256x512px or 512x256px) is 4KB (hex: 0x1000), the same size as 128 tile graphics in the tileset. A quadruple-size layer (512x512px) is 8KB (hex: 0x2000), the same size as 256 tile graphics in the tileset.
+
+If you use 256x256px background layers, then avoiding overlap between your tilemaps is as easy as giving each background layer a different <code>mapBaseIndex</code>. Avoiding overlap between the tilemaps and the tilesets requires knowing how many tile graphics you need in your tileset, knowing where they're going to load (because you control *that*, too), and using the <code>mapBaseIndex</code> to place the tilemap so that it's out of the way of whatever amount of memory your tileset's graphics will consume.
+
+Looking back at the options menu's <code>BgTemplate</code>s, we see that they define two different layers with different <code>mapBaseIndex</code> values, 30 and 31: so, the VRAM regions [0x0F000, 0x0F800) and [0x0F800, 0x10000). Layer 1 is set to display overtop of layer 0, but otherwise, there's not much that differs between the two.
 
 ### Functions that manipulate backgrounds
 
