@@ -180,7 +180,7 @@ Here are the fields on a <code>WindowTemplate</code>:
 
 There's a limit on how many windows can exist at once. It's a pretty big limit &mdash; <code>NUM_WINDOWS</code>, or 32 in the vanilla game &mdash; but it's worth remembering that everywhere you want to print text requires a window.
 
-### Making sure that things don't overwrite each other (yes, we're still doing this)
+### Making sure that things don't overwrite each other, because we're not done with that yet
 
 Remember when we went over background templates and how you need to decide where things are arranged in VRAM, so that nothing overwrites each other? I said that you need to decide where in the tileset you load your graphics to, so that the tilemap doesn't conflict with portions of the tileset that you're actively using. Well, windows count as "loading graphics:" you are using portions of the tileset for your window, so you need to be mindful of how many tiles your window will consume, and make sure that your tilemap isn't in the way.
 
