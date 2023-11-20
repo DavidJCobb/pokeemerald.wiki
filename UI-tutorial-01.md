@@ -19,7 +19,7 @@ VRAM can hold up to 2048 BG tile graphics (i.e. tileset entries) split across fo
 
 * VRAM in its entirety is 96KB.
 * If you were to store a 256x256px image at four bits per pixel, it'd take up 32KB. Four such images would be 128KB.
-* Given 8x8px tiles at four bits per pixel, a tileset with 512 entries is 16KB; four such tilesets add up to 64KB. A 256x256px tilemap (using two bytes per tile) is 2KB, so four such tilemaps is 8KB. This means that the GBA's VRAM layout can store four 256x256px images and their tilesets using just 72KB, roughly two thirds of the space used by the non-tiled approach.
+* Given 8x8px tiles at four bits per pixel, a tileset with 512 entries is 16KB; four such tilesets add up to 64KB. A 256x256px tilemap (using two bytes per tile) is 2KB, so four such tilemaps is 8KB. In practice, tilesets and tilemaps share storage space, so they use 64KB, leaving 32KB for sprite graphics.
 
 If you design your graphics right, you can pack a lot of artwork into a small amount of space! Here's the screen where you choose your starter: on the left, a full screen capture; on the right, just the background layers (excluding textboxes and similar); and on the bottom right, the tileset used for those graphics.
 
