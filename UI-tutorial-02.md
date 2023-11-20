@@ -83,18 +83,18 @@ And here's mGBA's map viewer during that same scene, showing the tilemap for bac
 
 So when you're defining your backgrounds, you need to make sure that their tilemaps don't overwrite each other; and when designing your tilesets, you need to make sure that the actual graphics you want to display don't overwrite the tilemaps. Remember when I said that Game Freak didn't manage to completely hide the limits of GBA graphics, and that you'd need to know the basics of how they work in order to properly build menus? All this is what I was talking about. You have a limited memory budget for graphics data and you need to know how to spend it.
 
-So in mGBA's viewer, every tile graphic in the tileset (or, to be more direct, every 32 bytes of VRAM) is listed with an ID in the range [0, 2047]. If we use tileset IDs as our unit of measurement, then...
+So in mGBA's viewer, every tile graphic in the tileset (or, to be more direct, every 32 bytes of VRAM) is listed with an ID in the range [0, 2047]. If we use tile IDs as our unit of measurement, then...
 
-* For a 256x256px background layer, the tilemap costs 64 tileset IDs (2KB VRAM), and it must be located at a multiple of 64. The <code>mapBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
-   * The <code>mapBaseIndex</code> cannot be higher than 31. Sprite data lives past that point, and it can't safely be used as background data.
-* One "tileset" is 512 tile IDs (16KB VRAM). There are four tilesets, beginning at IDs 0, 512, 1024, and 1536. The <code>charBaseIndex</code> specifies the first of those tilesets (0, 1, 2, or 3) that a background layer will use.
-   * When <code>charBaseIndex</code> is 2 or lower, the layer has access to two tilesets.
-   * When <code>charBaseIndex</code> is 3, the layer can only use that single tileset. Trying to pull from "tileset 4" won't work on real hardware.
-* You probably aren't going to be using 2048 unique tile graphics, so there will be unused tileset IDs that you can sacrifice to store your tilemaps.
+* For a 256x256px background layer, the tilemap costs 64 tile IDs (2KB VRAM), and it must be located at a multiple of 64. The `mapBaseIndex` value on `BgTemplate` is that multiple.
+   * The `mapBaseIndex` cannot be higher than 31. Sprite data lives past that point, and it can't safely be used as background data.
+* VRAM is broken into four tilesets each containing 512 tile IDs (16KB VRAM), with no gaps between them. The `charBaseIndex` specifies the first of those tilesets that a background layer will use.
+   * When `charBaseIndex` is 2 or lower, the layer has access to two tilesets.
+   * When `charBaseIndex` is 3, the layer can only use that single tileset.
+* You probably aren't going to be using 2048 unique tile graphics, so there will be unused tile IDs that you can sacrifice to store your tilemaps.
    * **It's *okay* for a tilemap to overwrite unused parts of a tileset.** Every part of VRAM that isn't sprite memory is "part of a tileset;" everywhere you're allowed to place a tilemap at is "part of a tileset." Just pick a part that the tilesets aren't actually using.
-   * **It's *not okay* for a tilemap to overlap parts of the tileset that you're actually using.**
-   * **It's *not okay* for tilemaps to overwrite each other.**
-* If you increase the background layer size, then you also increase the tilemap size. A double-size layer (256x512px or 512x256px) is 4KB (hex: 0x1000), the same size as 128 tile graphics in the tileset. A quadruple-size layer (512x512px) is 8KB (hex: 0x2000), the same size as 256 tile graphics in the tileset.
+   * **It's *not okay* for a tilemap to overlap parts of the tileset that you're actually using for tile graphics.**
+   * **It's *not okay* for tilemaps to overlap or overwrite each other.**
+* If you increase the background layer size, then you also increase the tilemap size. A double-size layer (256x512px or 512x256px) is 4KB, consuming 128 tile IDs. A quadruple-size layer (512x512px) is 8KB, consuming 256 tile IDs.
 
 If you use 256x256px background layers, then avoiding overlap between your tilemaps is as easy as giving each background layer a different <code>mapBaseIndex</code>. Safely overlapping the tilemaps and the tilesets requires knowing how many tile graphics you need in your tileset, knowing where they're going to load (because you control that, too), and using the <code>mapBaseIndex</code> to place the tilemap so that it's out of the way of whatever amount of memory your tilesets' graphics will consume. Let me emphasize the key point here: one tilemap consumes as much space as 64 tile graphics in the tileset. Be mindful of where in the tileset you're loading your graphics to, and you can use that number to reason about where to put your tilemaps (*or* you can decide where the tilemaps go first, and then only load tileset graphics *around* the tilemaps; either way works). You can also use the C preprocessor to help you track and manage this budget; we'll go over that when we talk about UI windows later on.
 
@@ -184,8 +184,8 @@ There's a limit on how many windows can exist at once. It's a pretty big limit &
 
 Remember when we went over background templates and how you need to decide where things are arranged in VRAM, so that nothing overwrites each other? I said that you need to decide where in the tileset you load your graphics to, so that the tilemap doesn't conflict with portions of the tileset that you're actively using. Well, windows count as "loading graphics:" you are using portions of the tileset for your window, so you need to be mindful of how many tiles your window will consume, and make sure that your tilemap isn't in the way.
 
-* A background layer's tilemap always takes up as much space as 64 tileset graphics. Multiply the layer's <code>mapBaseIndex</code> by 64 to get the first tileset ID that the tilemap overlaps with.
-* A window will use *width \* height* many tiles in the tileset. The specific tileset IDs that the window uses are determined by its `baseBlock` and the background layer's `baseTile` (add them to find the first ID), and the window's `width` and `height` (multiply them to find the number of IDs used).
+* A background layer's tilemap always takes up as much space as 64 tileset graphics. Multiply the layer's <code>mapBaseIndex</code> by 64 to get the first tile ID that the tilemap overlaps with.
+* A window will use *width \* height* many tiles in the tileset. The specific tile IDs that the window uses are determined by its `baseBlock` and the background layer's `baseTile` (add them to find the first ID), and the window's `width` and `height` (multiply them to find the number of IDs used).
    * When we went over `BgTemplate`s, I mentioned that it's easiest to leave the backgrond layer's `baseTile` at zero. This is why. If you leave it at zero, then you just have to worry about the windows' `baseBlock`.
 * Menus will typically clear VRAM when they're opened, so **the only tiles in the tileset that are used are the tiles you devote to your windows, and any extra graphics you decide to load**. Everything goes where *you* put it, and you *can* place things wherever makes the most sense to you.
 
