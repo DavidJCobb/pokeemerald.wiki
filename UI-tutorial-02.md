@@ -310,7 +310,7 @@ In the options menu, the name of an option is displayed on the left, and all of 
 const u8 gText_TextSpeedFast[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FAST");
 ```
 
-I wonder: is there a better way to choose which color some text displays in? Well, yes, there is. In [`menu.h`](https://github.com/pret/pokeemerald/blob/master/include/menu.h), which the options menu already <code>#include</code>s, there's this function:
+There's a better way to control the text color from code. In [`menu.h`](https://github.com/pret/pokeemerald/blob/master/include/menu.h), there's this function:
 
 ```c
 void AddTextPrinterParameterized3(u8 windowId, u8 fontId, u8 left, u8 top, const u8 *color, s8 speed, const u8 *str);
