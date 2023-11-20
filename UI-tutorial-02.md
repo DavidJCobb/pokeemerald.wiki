@@ -83,13 +83,14 @@ And here's mGBA's map viewer during that same scene, showing the tilemap for bac
 
 So when you're defining your backgrounds, you need to make sure that their tilemaps don't overwrite each other; and when designing your tilesets, you need to make sure that the actual graphics you want to display don't overwrite the tilemaps. Remember when I said that Game Freak didn't manage to completely hide the limits of GBA graphics, and that you'd need to know the basics of how they work in order to properly build menus? All this is what I was talking about. You have a limited memory budget for graphics data and you need to know how to spend it.
 
-Here's the simple picture:
+So in mGBA's viewer, every tile graphic in the tileset (or, to be more direct, every 32 bytes of VRAM) is listed with an ID in the range [0, 2047]. If we use tileset IDs as our unit of measurement, then...
 
-* A single tile in the tileset is 32 bytes. A full tileset &mdash; 512 tiles &mdash; is 16KB (hex: 0x4000 bytes), and must be stored at an address that is a multiple of 16KB. The <code>charBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
-   * This means four storage locations are available for background tilesets: 0x00000 - 0x03FFF; 0x04000 - 0x04FFF; 0x08000 - 0x0BFFF; and 0x0C000 - 0x0FFFF. Everything past that is sprite graphics data, which we can't safely use for background graphics.
-* For a 256x256px background layer, a tilemap is 2KB (hex: 0x800), and must be stored at an address that is a multiple of 2KB. The <code>mapBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
-   * **2KB is the same size as 64 tile graphics in the tileset.** I know I'm throwing a lot of numbers at you right now, but as long as you don't mess with the background size, this is the most important number. **One tilemap = 64 tileset graphics, and the tileset IDs that you spend on a tilemap begin at a multiple of 64, too.**
-   * Since sprite data begins at 0x10000 and isn't safe to touch, that means <code>mapBaseIndex</code> should not be higher than 31 (hex: 0x1F).
+* For a 256x256px background layer, the tilemap costs 64 tileset IDs (2KB VRAM), and it must be located at a multiple of 64. The <code>mapBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
+   * The <code>mapBaseIndex</code> cannot be higher than 31. Sprite data lives past that point, and it can't safely be used as background data.
+* One "tileset" is 512 tile IDs (16KB VRAM). There are four tilesets, beginning at IDs 0, 512, 1024, and 1536. The <code>charBaseIndex</code> specifies the first of those tilesets (0, 1, 2, or 3) that a background layer will use.
+   * When <code>charBaseIndex</code> is 2 or lower, the layer has access to two tilesets.
+   * When <code>charBaseIndex</code> is 3, the layer can only use that single tileset. Trying to pull from "tileset 4" won't work on real hardware.
+* You probably aren't going to be using 2048 unique tile graphics, so there will be unused tileset IDs that you can sacrifice to store your tilemaps.
    * **It's *okay* for a tilemap to overwrite unused parts of a tileset.** Every part of VRAM that isn't sprite memory is "part of a tileset;" everywhere you're allowed to place a tilemap at is "part of a tileset." Just pick a part that the tilesets aren't actually using.
    * **It's *not okay* for a tilemap to overlap parts of the tileset that you're actually using.**
    * **It's *not okay* for tilemaps to overwrite each other.**
