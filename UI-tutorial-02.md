@@ -333,7 +333,7 @@ static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
     AddTextPrinterParameterized3(WIN_OPTIONS, FONT_NORMAL, x, y + 1, colors, TEXT_SKIP_DRAW, text);
 
     //
-    // NOTE: This wouldn't actually work in the options menu, unless you also edited the value names 
+    // NOTE: This wouldn't actually work in the options menu, unless you also edit the value names 
     //       in `strings.c` to remove the formatting codes that Game Freak was doing surgery on in 
     //       their code. Those formatting codes would override the colors we're setting here.
     //
