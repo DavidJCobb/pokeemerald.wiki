@@ -81,21 +81,21 @@ And here's mGBA's map viewer during that same scene, showing the tilemap for bac
 
 ![Screenshot of mGBA's tilemap viewer. Background layer 3 is being examined, and mGBA shows its map base address as 0x06003000, the same address as the "stripey tile" in the other image.](https://github.com/DavidJCobb/pokeemerald/assets/831497/1f9d6031-9458-4ba3-bafc-14f69745fd34)
 
-So when you're defining your backgrounds, you need to make sure that their tilemaps don't overwrite each other; and when designing your tilesets, you need to make sure that the actual graphics you want to display don't overwrite the tilemaps.
+So when you're defining your backgrounds, you need to make sure that their tilemaps don't overwrite each other; and when designing your tilesets, you need to make sure that the actual graphics you want to display don't overwrite the tilemaps. Remember when I said that Game Freak didn't manage to completely hide the limits of GBA graphics, and that you'd need to know the basics of how they work in order to properly build menus? All this is what I was talking about. You have a limited memory budget for graphics data and you need to know how to spend it.
 
-* Remember when I said that Game Freak didn't manage to completely hide the limits of GBA graphics, and that you'd need to know the basics of how they work in order to properly build menus? All this is what I was talking about. You have a limited memory budget for graphics data and you need to know how to spend it.
-* VRAM spans the space from 0x06000000 to 0x06018000. For our purposes, we only care about those last five digits.
+Here's the simple picture:
+
 * A single tile in the tileset is 32 bytes. A full tileset &mdash; 512 tiles &mdash; is 16KB (hex: 0x4000 bytes), and must be stored at an address that is a multiple of 16KB. The <code>charBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
-   * This means four storage locations are available for background tilesets: 0x00000 - 0x03FFF; 0x04000 - 0x04FFF; 0x08000 - 0x0BFFF; and 0x0C000 - 0x0FFFF.
-   * Sprite tilesets begin at 0x10000. Emulators will often let you co-opt these for backgrounds, but that breaks on real hardware, and <code>charBaseIndex</code> is capped at 3 so you can't reach the sprite tilesets with it either.
+   * This means four storage locations are available for background tilesets: 0x00000 - 0x03FFF; 0x04000 - 0x04FFF; 0x08000 - 0x0BFFF; and 0x0C000 - 0x0FFFF. Everything past that is sprite graphics data, which we can't safely use for background graphics.
 * For a 256x256px background layer, a tilemap is 2KB (hex: 0x800), and must be stored at an address that is a multiple of 2KB. The <code>mapBaseIndex</code> value on <code>BgTemplate</code> is that multiple.
-   * **2KB is the same size as 64 tile graphics in the tileset. I know I'm throwing a lot of numbers at you right now, but as long as you don't mess with the background size, this is the most important number. One tilemap = 64 tileset graphics.**
+   * **2KB is the same size as 64 tile graphics in the tileset.** I know I'm throwing a lot of numbers at you right now, but as long as you don't mess with the background size, this is the most important number. **One tilemap = 64 tileset graphics, and the tileset IDs that you spend on a tilemap begin at a multiple of 64, too.**
    * Since sprite data begins at 0x10000 and isn't safe to touch, that means <code>mapBaseIndex</code> should not be higher than 31 (hex: 0x1F).
    * **It's *okay* for a tilemap to overwrite unused parts of a tileset.** Every part of VRAM that isn't sprite memory is "part of a tileset;" everywhere you're allowed to place a tilemap at is "part of a tileset." Just pick a part that the tilesets aren't actually using.
+   * **It's *not okay* for a tilemap to overlap parts of the tileset that you're actually using.**
    * **It's *not okay* for tilemaps to overwrite each other.**
 * If you increase the background layer size, then you also increase the tilemap size. A double-size layer (256x512px or 512x256px) is 4KB (hex: 0x1000), the same size as 128 tile graphics in the tileset. A quadruple-size layer (512x512px) is 8KB (hex: 0x2000), the same size as 256 tile graphics in the tileset.
 
-If you use 256x256px background layers, then avoiding overlap between your tilemaps is as easy as giving each background layer a different <code>mapBaseIndex</code>. Safely overlapping the tilemaps and the tilesets requires knowing how many tile graphics you need in your tileset, knowing where they're going to load (because you control that, too), and using the <code>mapBaseIndex</code> to place the tilemap so that it's out of the way of whatever amount of memory your tilesets' graphics will consume. Let me emphasize the key point here: one tilemap consumes as much space as 64 tile graphics in the tileset. Be mindful of where in the tileset you're loading your graphics to, and you can use that number to reason about where to put your tilemaps (*or* you can decide where the tilemaps go first, and then only load tileset graphics *around* the tilemaps; either way works).
+If you use 256x256px background layers, then avoiding overlap between your tilemaps is as easy as giving each background layer a different <code>mapBaseIndex</code>. Safely overlapping the tilemaps and the tilesets requires knowing how many tile graphics you need in your tileset, knowing where they're going to load (because you control that, too), and using the <code>mapBaseIndex</code> to place the tilemap so that it's out of the way of whatever amount of memory your tilesets' graphics will consume. Let me emphasize the key point here: one tilemap consumes as much space as 64 tile graphics in the tileset. Be mindful of where in the tileset you're loading your graphics to, and you can use that number to reason about where to put your tilemaps (*or* you can decide where the tilemaps go first, and then only load tileset graphics *around* the tilemaps; either way works). You can also use the C preprocessor to help you track and manage this budget; we'll go over that when we talk about UI windows later on.
 
 Looking back at the options menu's <code>BgTemplate</code>s, we see that they define two different layers with different <code>mapBaseIndex</code> values, 30 and 31: so, the VRAM regions 0x0F000 - 0x0F7FF and 0x0F800 - 0xFFFF. Layer 1 is set to display overtop of layer 0 on-screen via their <code>priority</code> values, but otherwise, there's not much that differs between the two.
 
@@ -177,6 +177,8 @@ Here are the fields on a <code>WindowTemplate</code>:
       <dd>This is a very important setting: we have to choose where in the tileset we'll place this window's contents. This value, plus the background layer's <code>baseTile</code>, is the ID of the first tile in the tileset that will be overwritten and used for the window's contents. If you don't set <code>baseBlock</code> values correctly, then windows may overwrite each others' tiles, or they may overwrite a background layer's tilemap.</dd>
 </dl>
 
+There's a limit on how many windows can exist at once. It's a pretty big limit &mdash; <code>NUM_WINDOWS</code>, or 32 in the vanilla game &mdash; but it's worth remembering that everywhere you want to print text requires a window.
+
 ### Making sure that things don't overwrite each other (yes, we're still doing this)
 
 Remember when we went over background templates and how you need to decide where things are arranged in VRAM, so that nothing overwrites each other? I said that you need to decide where in the tileset you load your graphics to, so that the tilemap doesn't conflict with portions of the tileset that you're actively using. Well, windows count as "loading graphics:" you are using portions of the tileset for your window, so you need to be mindful of how many tiles your window will consume, and make sure that your tilemap isn't in the way.
@@ -192,9 +194,43 @@ Or, you can just YOLO it, pick values that seem like they'll work well enough, a
 
 One other thing to note is that backgrounds are filled with tile ID 0 by default, and by convention that's meant to be a fully transparent tile. This means that if you use a <code>baseBlock</code> value of 0, you'll actually overwrite that transparent tile and flood-fill the entire background layer, even if you don't intentionally draw over it all. As such, it's best to have <code>baseBlock</code> start at 1, and we can see that for the options window, Game Freak actually started from 2.
 
+#### The options menu as an example
+
 The `WIN_HEADER` window, used to display the menu title, has a <code>baseBlock</code> of 2, a width of 26 tiles, and a height of 2 tiles; this means that it skips the first two tiles in the tileset, and consumes the next 52 tiles, ending just before tile ID 54. The next window is `WIN_OPTIONS`, which uses a <code>baseBlock</code> of 54 (written in hex as 0x36); we can see that it avoids overlapping with the portions of the tileset that are consumed by `WIN_HEADER`. `WIN_OPTIONS` has dimensions 26 by 14, and so uses 364 tiles, ending just before tile ID 418. If we think back to the <code>BgTemplate</code>s for the options menu, those used <code>mapBaseIndex</code> values 30 and 31; multiply those by 64, and we see that they write to tile IDs beginning at 1920, well out of the way of what `WIN_HEADER` and `WIN_OPTIONS` are using.
 
-One last note: there's a limit on how many windows can exist at once. It's a pretty big limit &mdash; <code>NUM_WINDOWS</code>, or 32 in the vanilla game &mdash; but it's worth remembering that everywhere you want to print text requires a window.
+#### The preprocessor can help
+
+You don't have to do *all* the math yourself. You can define preprocessor constants for the window dimensions and similar, and then let the compiler do the math for you.
+
+```c
+#define BACKGROUND_LAYER_OPTIONS 0
+#define BACKGROUND_LAYER_OTHER   1
+
+#define WIN_HEADER_WIDTH   26
+#define WIN_HEADER_HEIGHT   2
+#define WIN_OPTIONS_WIDTH  26
+#define WIN_OPTIONS_HEIGHT 14
+
+#define WIN_HEADER_TILE_IDS_USED  (WIN_HEADER_WIDTH  * WIN_HEADER_HEIGHT)
+#define WIN_OPTIONS_TILE_IDS_USED (WIN_OPTIONS_WIDTH * WIN_OPTIONS_HEIGHT)
+
+#define WIN_HEADER_BASE_BLOCK  2
+#define WIN_OPTIONS_BASE_BLOCK (WIN_HEADER_BASE_BLOCK  + WIN_HEADER_TILE_IDS_USED)
+#define END_OF_WINDOW_BLOCKS   (WIN_OPTIONS_BASE_BLOCK + WIN_OPTIONS_TILE_IDS_USED) // ID of first tileset graphic after window tileset graphics
+
+#if END_OF_WINDOW_BLOCKS > 2047
+   #error Too many tiles used for windows; total tile count exceeds VRAM budget.
+#endif
+
+// divide by 64 and round up
+#define FIRST_SAFE_TILEMAP_BASE_INDEX  (END_OF_WINDOW_BLOCKS / 64) + ((END_OF_WINDOW_BLOCKS % 64) ? 1 : 0)
+
+#if FIRST_SAFE_TILEMAP_BASE_INDEX > 31
+   #error Too many tiles used; the tilesets themselves may fit in VRAM but there's no safe place to put the tilemap.
+#endif
+```
+
+This particular approach would need some adjustments if you load additional tile graphics, e.g. for window frames. This is left as an exercise to the reader.
 
 
 ### Functions that manipulate windows
