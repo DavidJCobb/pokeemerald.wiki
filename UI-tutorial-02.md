@@ -193,7 +193,7 @@ You'll want to keep your <code>BgTemplate</code> list near your <code>WindowTemp
 
 Or, you can just YOLO it, pick values that seem like they'll work well enough, and then double-check things in your emulator's tileset and tilemap viewers to make sure there's no overlap. If things display oddly and it looks like the tileset graphics are oddly close to one another, then you can make trial-and-error fixes to <code>baseBlock</code> or one of the other knobs and dials you need to turn.
 
-One other thing to note is that backgrounds are filled with tile ID 0 by default, and by convention that's meant to be a fully transparent tile. This means that if you use a <code>baseBlock</code> value of 0, you'll actually overwrite that transparent tile and flood-fill the entire background layer, even if you don't intentionally draw over it all. As such, it's best to have <code>baseBlock</code> start at 1, and we can see that for the options window, Game Freak actually started from 2.
+One other thing to note is that backgrounds are filled with tile ID 0 by default, and by convention that's meant to be a fully transparent tile. This means that if you use a <code>baseBlock</code> value of 0, you'll actually overwrite that transparent tile and flood-fill the entire background layer, even if your window doesn't cover the whole layer. As such, it's best to have <code>baseBlock</code> start at 1, and we can see that for the options window, Game Freak actually started from 2.
 
 #### The options menu as an example
 
