@@ -96,9 +96,9 @@ The `WIN0H` register encodes both horizontal edges of Window 0 &mdash; the left 
 * The options list is inset by 16 pixels from the left and right edges of the screen.
    * Therefore, the left edge is always at 16, and the right edge is always at `DISPLAY_WIDTH - 16`.
 
-Something worth noting is that the `WIN_RANGE` macro doesn't cap values above 255, and that can lead to problems that are hard to understand if you're not ready for it. Due to how the two edge coordinates get combined, a right or bottom edge greater than 255 will test as 0, and will actually add to the opposing edge. This will produce a mismatched range (where the minimum is larger than the maximum), and [according to GBATEK](http://problemkaputt.de/gbatek-lcd-i-o-window-feature.htm), the GBA responds to that by forcing the bad maximum to the edge of the screen.
+The effect of all of this is that we place Window 0 above the currently selected menu option. The screen color effect tries to darken all of background layer 0, but the effect is only visible outside of Window 0, so Window 0 ends up acting as a highlight.
 
-Anyway, the effect of all of this is that we place Window 0 above the currently selected menu option. The screen color effect tries to darken all of background layer 0, but the effect is only visible outside of Window 0, so Window 0 ends up acting as a highlight.
+Something worth noting is that the `WIN_RANGE` macro doesn't cap values above 255, and that can lead to problems that are hard to understand if you're not ready for it. Due to how the two edge coordinates get combined, a right or bottom edge greater than 255 will test as 0, and will actually add to the opposing edge. This will produce a mismatched range (where the minimum is larger than the maximum), and [according to GBATEK](http://problemkaputt.de/gbatek-lcd-i-o-window-feature.htm), the GBA responds to that by forcing the bad maximum to the edge of the screen.
 
 ## Next steps
 
@@ -111,4 +111,4 @@ We've now reviewed the basics of GBA graphics programming:
 * Screen color effects
 * Screen windows
 
-In the next part of this guide, we'll review the higher-level constructs that Game Freak has built in order to more easily manage both low-level graphics and higher-level UI designs.
+In the next part of this guide, we'll review the higher-level constructs that Game Freak has built in order to more easily manage both low-level graphics and higher-level UI designs. We're not done dealing with the GBA's hardware yet, though, because we're also going to run into its limitations &mdash; and have to learn how to deal with them.
