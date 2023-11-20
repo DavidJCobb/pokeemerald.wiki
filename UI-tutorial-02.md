@@ -369,3 +369,12 @@ Here are some of the useful functions for printing text. At minimum, you'll need
    <dt><code>u8 GetPlayerTextSpeedDelay(void)</code> from <a href="https://github.com/pret/pokeemerald/blob/master/include/menu.h"><code>menu.h</code></a></dt>
       <dd>Retrieves the player's text speed in a form you can pass to one of the text-printing functions.</dd>
 </dl>
+
+
+## Next steps
+
+We've looked at menu graphics as the GBA hardware sees them, and we've looked at some of the supporting tech that Game Freak has built around that. In the next article, we can begin looking at a simple menu: what *code* would we actually run in order to manipulate this stuff? What do we *do* with all these concepts?
+
+<!--
+   This includes things like how to open a menu i.e. resetting VRAM, scanline effects, sprites, palettes, etc.; how to load a palette to use; how to spawn a task to serve as our frame handler; how to react to input; and so on.
+-->
