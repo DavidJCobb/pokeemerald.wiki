@@ -186,7 +186,7 @@ Remember when we went over background templates and how you need to decide where
 
 * A background layer's tilemap always takes up as much space as 64 tileset graphics. Multiply the layer's <code>mapBaseIndex</code> by 64 to get the first tile ID that the tilemap overlaps with.
 * A window will use *width \* height* many tiles in the tileset. The specific tile IDs that the window uses are determined by its `baseBlock` and the background layer's `baseTile` (add them to find the first ID), and the window's `width` and `height` (multiply them to find the number of IDs used).
-   * When we went over `BgTemplate`s, I mentioned that it's easiest to leave the backgrond layer's `baseTile` at zero. This is why. If you leave it at zero, then you just have to worry about the windows' `baseBlock`.
+   * When we went over `BgTemplate`s, I mentioned that it's easiest to leave the background layer's `baseTile` at zero. This is why. If you leave it at zero, then you just have to worry about the windows' `baseBlock`.
 * Menus will typically clear VRAM when they're opened, so **the only tiles in the tileset that are used are the tiles you devote to your windows, and any extra graphics you decide to load**. Everything goes where *you* put it, and you *can* place things wherever makes the most sense to you.
 
 You'll want to keep your <code>BgTemplate</code> list near your <code>WindowTemplate</code> list, so you can see them both at once and edit them in tandem.
