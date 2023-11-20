@@ -204,9 +204,6 @@ The `WIN_HEADER` window, used to display the menu title, has a <code>baseBlock</
 You don't have to do *all* the math yourself. You can define preprocessor constants for the window dimensions and similar, and then let the compiler do the math for you.
 
 ```c
-#define BACKGROUND_LAYER_OPTIONS 0
-#define BACKGROUND_LAYER_OTHER   1
-
 #define WIN_HEADER_WIDTH   26
 #define WIN_HEADER_HEIGHT   2
 #define WIN_OPTIONS_WIDTH  26
