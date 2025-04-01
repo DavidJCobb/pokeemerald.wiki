@@ -53,6 +53,6 @@ In other cases, subordinate tasks are puppeteered by the primary task, which rem
 
 ##### Self-terminating subordinates
 
-In still other cases, a subordinate task nay check whether its parent task is still running, and destroy itself if not. One known example involves graphics-related tasks in the evolution cutscene, where the primary task may look up and terminate all subordinate tasks, or a nested-subordinate task may self-terminate if its parent has stopped running on its own.
+In still other cases, a subordinate task may check whether its parent task is still running, and destroy itself if not. One known example involves graphics-related tasks in the evolution cutscene, where the primary task may look up and terminate all subordinate tasks, or a nested-subordinate task may self-terminate if its parent has stopped running on its own.
 
 This pattern is easier to use when dealing with tasks that never swap out their handlers, as you can then use `FuncIsActiveTask` and `FindTaskIdByFunc` instead of having to store task IDs. In essence, the creation of the subordinate task becomes fire-and-forget: the parent task doesn't have to keep track of the subordinate task and explicitly terminate it, because it can just terminate itself when it sees that its parent is gone. If the top-level task needs to instantly terminate all child and descendant tasks (i.e. when the top-level task itself is exiting), it can look them up by their functions (and this, too, happens in the evolution cutscene).
