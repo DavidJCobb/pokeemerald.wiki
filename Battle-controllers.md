@@ -293,7 +293,9 @@ The `gBattleBufferA[gActiveBattler]` buffer is laid out as follows:
 | 1 | `u8` | --- | The Pokemon's slot within its trainer's party. |
 | 2 | `u16` | little-endian | The amount of EXP that the Pokemon should be granted. |
 
-If the party slot received is equal to `gBattlerPartyIndexes[gActiveBattler]`, then EXP is being granted to `gActiveBattler` (i.e. the Pokemon that is receiving EXP is out on the battlefield right now). Otherwise, the Pokemon that is receiving EXP is off the battlefield. This information can be used to decide what UI elements to display.
+If the party slot received is equal to `gBattlerPartyIndexes[gActiveBattler]`, then EXP is being granted to `gActiveBattler` (i.e. the Pokemon that is receiving EXP is out on the battlefield right now). Otherwise, the Pokemon that is receiving EXP is off the battlefield.
+
+The controller is responsible for both performing the level-up and for displaying any relevant UI. The controller should only perform one level-up at a time. If the Pokemon levels up, then the controller should call `BtlController_EmitTwoReturnValues(BUFFER_B, RET_VALUE_LEVELED_UP, remainingExp)`, where `remainingExp` is any EXP points beyond what were needed to increase the Pokemon's level by 1. That EXP will not be lost; rather, the controller will receive `CONTROLLER_EXPUPDATE` repeatedly until all EXP has been applied, such that if a Pokemon earns enough EXP to advance multiple levels at once, the controller receives `CONTROLLER_EXPUPDATE` for each level gained. This functionality is all tightly coupled to the behavior of the `getexp` battle script command, which will repeatedly fire off `CONTROLLER_EXPUPDATE` messages until all earned EXP for each Pokemon is processed.
 
 ### `CONTROLLER_PLAYBGM`
 An unused command: the local player controller handles it properly, but it's never emitted, and it may not always be *safe* to emit. Prefer `CONTROLLER_PLAYFANFAREORBGM` instead.
