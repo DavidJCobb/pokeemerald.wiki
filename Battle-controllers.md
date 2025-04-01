@@ -24,7 +24,7 @@ The following battle controllers exist:
 
 ## Control flow
 
-<a name="emit"></a>The various `BtlController_Emit<Whatever>` functions in [`battle_controllers.h`](/include/battle_controllers.h)/[`.c`](/src/battle_controllers.c) use `sBattleBuffersTransferData` to build commands and then send them via `PrepareBufferDataTransfer`. When these commands are eventually received, they are then dispatched to the active battle controller, which must obey them. How are they dispatched?
+<a name="emit"></a>The various `BtlController_Emit<Whatever>` functions in [`battle_controllers.h`](https://github.com/pret/pokeemerald/tree/master/include/battle_controllers.h)/[`.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_controllers.c) use `sBattleBuffersTransferData` to build commands and then send them via `PrepareBufferDataTransfer`. When these commands are eventually received, they are then dispatched to the active battle controller, which must obey them. How are they dispatched?
 
 Each battler ID has an associated callback function pointer for battle controllers. On every frame, `BattleMainCB1` invokes these functions for every battler, setting `gActiveBattler` to the battler in question.
 
@@ -50,7 +50,7 @@ These are best thought of as messages, but are referred to in the codebase as "c
 | [CONTROLLER_FAINTANIMATION](#CONTROLLER_FAINTANIMATION) | Inbound | Play a fainting animation for `gActiveBattler` and wait for the animation to complete. If this is the local player controller, then now would be a good time to update the low HP sound as well. |
 | CONTROLLER_PALETTEFADE          | Inbound | |
 | CONTROLLER_SUCCESSBALLTHROWANIM | Inbound | Play the animation for throwing a Poke Ball from `gActiveBattler`'s position on the battlefield, with ball throw case ID `BALL_3_SHAKES_SUCCESS`. For the local player controller, the ball is assumed to have been thrown at `B_POSITION_OPPONENT_LEFT`. |
-| CONTROLLER_BALLTHROWANIM        | Inbound | Play the animation for throwing a Poke Ball from `gActiveBattler`'s position on the battlefield. The ball throw case ID (indicating the number of shakes) is in `gBattleBufferA[gActiveBattler][1]` and is one of the values in the `BALL_` enum in [`battle_controllers.h`](/include/battle_controllers.h). For the local player controller, the ball is assumed to have been thrown at `B_POSITION_OPPONENT_LEFT`. |
+| CONTROLLER_BALLTHROWANIM        | Inbound | Play the animation for throwing a Poke Ball from `gActiveBattler`'s position on the battlefield. The ball throw case ID (indicating the number of shakes) is in `gBattleBufferA[gActiveBattler][1]` and is one of the values in the `BALL_` enum in [`battle_controllers.h`](https://github.com/pret/pokeemerald/tree/master/include/battle_controllers.h). For the local player controller, the ball is assumed to have been thrown at `B_POSITION_OPPONENT_LEFT`. |
 | [CONTROLLER_PAUSE](#CONTROLLER_PAUSE) | Inbound | Unused and probably broken. Seemingly intended to briefly pause the battle controller's functionality. |
 | CONTROLLER_MOVEANIMATION         | Inbound | |
 | CONTROLLER_PRINTSTRING           | Inbound | Display text to the player. `*(u16*)&gBattleBufferA[gActiveBattler][2]` is a battle string ID. Controllers for the player and their ally should generally display the string and then wait until the text printer is finished. |
@@ -103,7 +103,7 @@ The `gBattleBufferA[gActiveBattler]` buffer is laid out as follows:
 | Offset | Type | Description |
 | -: | :-: | :- |
 | 0 | `u8` | Command ID: `CONTROLLER_GETMONDATA`. |
-| 1 | `u8` | A request ID: one of the `REQUEST_` constants in [`battle_controllers.h`](/include/battle_controllers.h). |
+| 1 | `u8` | A request ID: one of the `REQUEST_` constants in [`battle_controllers.h`](https://github.com/pret/pokeemerald/tree/master/include/battle_controllers.h). |
 | 2 | `u8` | Either zero, indicating that `gActiveBattler` is the Pokemon to access, or a bitmask indicating which party member(s) of `gActiveBattler`'s party to access. The vanilla implementation will hit a buffer overflow if retrieving data for more than two Pokemon simultaneously. |
 
 Send your response by calling `BtlController_EmitDataTransfer(BUFFER_B, size, data)`. Multi-byte fields are encoded as little-endian. Fields use the smallest number of bytes possible (e.g. three bytes for the Pokemon's OT ID). Use the local-player controller implementation as a reference.[^getmondata-buffer]
@@ -114,8 +114,8 @@ For completeness' sake, here's a list of places that can emit this message:
 
 | Emitter | Source file | Reason |
 | :- | :- | :- |
-| `BattleIntroGetMonsData` | [`battle_main.c`](/src/battle_main.c) | Emits this message using `REQUEST_ALL_BATTLE` to retrieve each Pokemon's data on startup. The caller is latent, retrieving data for one Pokemon per frame. The controller's response is not read and handled immediately, but rather by `BattleIntroDrawTrainersOrMonsSprites` later in the battle intro process. |
-| `PokemonUseItemEffects` | [`pokemon.c`](/src/pokemon.c) | When the player uses a healing item (`ITEM4_HEAL_HP`) that isn't a Revive on a Pokemon during a battle, `PokemonUseItemEffects` manually updates `gBattleMons[battlerId].hp` and then emits this message for the target battler. It seems like the response is never actually read, however: the player would use items during the local player controller's response to `CONTROLLER_OPENBAG`, so the battle engine would be waiting for a response to that message: it both isn't checking for, and has no way to recognize, a response to `CONTROLLER_GETMONDATA`. The battle engine knows a response to `CONTROLLER_OPENBAG` has been sent when the battle controller clears the relevant exec flag, so in practice, the battle controller's response to `CONTROLLER_OPENBAG` would overwrite the response to `CONTROLLER_GETMONDATA` in this situation. |
+| `BattleIntroGetMonsData` | [`battle_main.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_main.c) | Emits this message using `REQUEST_ALL_BATTLE` to retrieve each Pokemon's data on startup. The caller is latent, retrieving data for one Pokemon per frame. The controller's response is not read and handled immediately, but rather by `BattleIntroDrawTrainersOrMonsSprites` later in the battle intro process. |
+| `PokemonUseItemEffects` | [`pokemon.c`](https://github.com/pret/pokeemerald/tree/master/src/pokemon.c) | When the player uses a healing item (`ITEM4_HEAL_HP`) that isn't a Revive on a Pokemon during a battle, `PokemonUseItemEffects` manually updates `gBattleMons[battlerId].hp` and then emits this message for the target battler. It seems like the response is never actually read, however: the player would use items during the local player controller's response to `CONTROLLER_OPENBAG`, so the battle engine would be waiting for a response to that message: it both isn't checking for, and has no way to recognize, a response to `CONTROLLER_GETMONDATA`. The battle engine knows a response to `CONTROLLER_OPENBAG` has been sent when the battle controller clears the relevant exec flag, so in practice, the battle controller's response to `CONTROLLER_OPENBAG` would overwrite the response to `CONTROLLER_GETMONDATA` in this situation. |
 
 ### `CONTROLLER_GETRAWMONDATA`
 An unused and apparently broken command, unless it was meant for debugging, somehow.
@@ -140,7 +140,7 @@ The `gBattleBufferA[gActiveBattler]` buffer is laid out as follows:
 | Offset | Type | Description |
 | -: | :-: | :- |
 | 0 | `u8` | Command ID: `CONTROLLER_SETMONDATA`. |
-| 1 | `u8` | A request ID: one of the `REQUEST_` constants in [`battle_controllers.h`](/include/battle_controllers.h). |
+| 1 | `u8` | A request ID: one of the `REQUEST_` constants in [`battle_controllers.h`](https://github.com/pret/pokeemerald/tree/master/include/battle_controllers.h). |
 | 2 | `u8` | Either zero, indicating that `gActiveBattler` is the Pokemon to modify, or a bitmask indicating which party member(s) of `gActiveBattler`'s party to modify. |
 | 3 | varies | The data to write, as a raw buffer. |
 
@@ -157,13 +157,13 @@ For completeness' sake, here's a list of places that can emit this message:
 
 | Emitter | Source file | Reason |
 | :- | :- | :- |
-| `BattlePalace_TryEscapeStatus` | [`battle_util2.c`](/src/battle_util2.c) | In the Battle Palace, your Pokemon act autonomously without your orders. They may escape status effects on their own. |
-| `PressurePPLose` | [`battle_util.c`](/src/battle_util.c) | Checks if an attacker is using a move on a target that has the Pressure ability. If so, the attacker loses 1 more PP than usual. If the move is persistent &mdash; if it wasn't acquired via Mimic, Transform, or a similar effect &mdash; then this message is emitted so that the PP loss applies outside of battle. |
-| `PressurePPLoseOnUsingImprison` | [`battle_util.c`](/src/battle_util.c) | Similar to `PressurePPLose`, but specific to the move Imprison being used. |
-| `PressurePPLoseOnUsingPerishSong` | [`battle_util.c`](/src/battle_util.c) | Similar to `PressurePPLose`, but specific to the move Perish Song being used. |
-| `DoBattlerEndTurnEffects` | [`battle_util.c`](/src/battle_util.c) | The function as a whole loops over all attackers (treating each as `gActiveBattler`) and processes all end-of-turn effects. The `ENDTURN_UPROAR` case handler checks if an attacker is asleep and lacks the Soundproof ability and if so, emits this message to wake them up at the end of a turn. |
-| `DoBattlerEndTurnEffects` | [`battle_util.c`](/src/battle_util.c) | The function as a whole loops over all attackers (treating each as `gActiveBattler`) and processes all end-of-turn effects. The `ENDTURN_YAWN` case handler emits this message to apply the Sleep status to a Pokemon. |
-| `AtkCanceller_UnableToUseMove` | [`battle_util.c`](/src/battle_util.c) | This function handles effects that may "cancel" a Pokemon's usage of a move (e.g. a Pokemon being unable to attack because it is frozen): it handles both cancelling the move use, and checking whether the thing that would cancel it has ended (e.g. thawing a Pokemon when it gets hit by certain moves). When appropriate, the function emits this message to clear a Pokemon's status effect. |
+| `BattlePalace_TryEscapeStatus` | [`battle_util2.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_util2.c) | In the Battle Palace, your Pokemon act autonomously without your orders. They may escape status effects on their own. |
+| `PressurePPLose` | [`battle_util.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_util.c) | Checks if an attacker is using a move on a target that has the Pressure ability. If so, the attacker loses 1 more PP than usual. If the move is persistent &mdash; if it wasn't acquired via Mimic, Transform, or a similar effect &mdash; then this message is emitted so that the PP loss applies outside of battle. |
+| `PressurePPLoseOnUsingImprison` | [`battle_util.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_util.c) | Similar to `PressurePPLose`, but specific to the move Imprison being used. |
+| `PressurePPLoseOnUsingPerishSong` | [`battle_util.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_util.c) | Similar to `PressurePPLose`, but specific to the move Perish Song being used. |
+| `DoBattlerEndTurnEffects` | [`battle_util.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_util.c) | The function as a whole loops over all attackers (treating each as `gActiveBattler`) and processes all end-of-turn effects. The `ENDTURN_UPROAR` case handler checks if an attacker is asleep and lacks the Soundproof ability and if so, emits this message to wake them up at the end of a turn. |
+| `DoBattlerEndTurnEffects` | [`battle_util.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_util.c) | The function as a whole loops over all attackers (treating each as `gActiveBattler`) and processes all end-of-turn effects. The `ENDTURN_YAWN` case handler emits this message to apply the Sleep status to a Pokemon. |
+| `AtkCanceller_UnableToUseMove` | [`battle_util.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_util.c) | This function handles effects that may "cancel" a Pokemon's usage of a move (e.g. a Pokemon being unable to attack because it is frozen): it handles both cancelling the move use, and checking whether the thing that would cancel it has ended (e.g. thawing a Pokemon when it gets hit by certain moves). When appropriate, the function emits this message to clear a Pokemon's status effect. |
 
 ### `CONTROLLER_FAINTANIMATION`
 The controller is being directed to play the fainting animation for a battler, and wait for the animation to complete.
@@ -178,7 +178,7 @@ An unused controller command seemingly intended to make the controller pause for
 ### `CONTROLLER_CHOOSEACTION`
 The controller must choose an option from the top-level menu (Fight/Pokemon/Bag/Run). In a typical battle, this will be a decision as to whether to use a move, use an item, switch Pokemon, or attempt to flee. Note that the controller isn't yet telling the battle engine *which* move, item, or party member it wants to use.
 
-To make your choice, call `BtlController_EmitTwoReturnValues(BUFFER_B, choice, 0)`. where `choice` is the appropriate `B_ACTION_` constant from [`battle.h`](/include/battle.h):
+To make your choice, call `BtlController_EmitTwoReturnValues(BUFFER_B, choice, 0)`. where `choice` is the appropriate `B_ACTION_` constant from [`battle.h`](https://github.com/pret/pokeemerald/tree/master/include/battle.h):
 
 | Constant | Meaning |
 | :- | :- |
@@ -239,11 +239,11 @@ Note that the battle engine doesn't appear to be fully responsible for *actually
 
 * When the local player chooses to use an item, the item use callback[^item-use-callback], if one exists, is invoked as part of the item selection process, before the item ID is sent to the battle system: the effects of the item are applied before the battle system ever gets a chance to know what's happened, and the battle system isn't specifically told what those effects were. This, it seems, is why items aren't usable in Link Battles: all item effects are designed to run locally, with no provisions made to let them synch.
 
-  That said, there are some items that are specifically designed to integrate into the battle system exclusively, such as Poke Balls, Poke Dolls, Fluffy Tails, and so on. These are handled by `HandleAction_UseItem`, defined in [`battle_util.c`](/src/battle_util.c). That function relies on [`gLastUsedItem`](./battle%20globals.md#gLastUsedItem) to know what item the controller chose.
+  That said, there are some items that are specifically designed to integrate into the battle system exclusively, such as Poke Balls, Poke Dolls, Fluffy Tails, and so on. These are handled by `HandleAction_UseItem`, defined in [`battle_util.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_util.c). That function relies on `gLastUsedItem` to know what item the controller chose.
 
 * When an NPC chooses to use an item, it sets flags in `gBattleStruct->AI_itemFlags` indicating the effect that the item will have, and it consumes the item. These flags are then acted upon by `HandleAction_UseItem` in order to actually apply the item's effects... indirectly, of course: it invokes a battle script based on what kind of effect the item will have, and the `useitemonopponent` script command actually applies the item's effects by way of a call to `PokemonUseItemEffects`.
 
-[^item-use-callback]: An example of an item use callback is `ItemUseCB_Medicine`, defined in [`party_menu.c`](/src/party_menu.c). This callback is invoked as part of the Party Menu's tasks, after `gSpecialVar_ItemId` has already been set to the target item, and is responsible for checking whether a medicine item is usable, for actually executing the item's effect (by way of a call to `ExecuteTableBasedItemEffect`, which wraps `PokemonUseItemEffects`, which is what NPC items ultimately call down into as well), and for removing the item from the player's bag if it's single-use. `ItemUseCB_Medicine` makes no attempt whatsoever to communicate with the battle system, nor to leave any log of what actions it took (i.e. whether it consumed and applied the item).
+[^item-use-callback]: An example of an item use callback is `ItemUseCB_Medicine`, defined in [`party_menu.c`](https://github.com/pret/pokeemerald/tree/master/src/party_menu.c). This callback is invoked as part of the Party Menu's tasks, after `gSpecialVar_ItemId` has already been set to the target item, and is responsible for checking whether a medicine item is usable, for actually executing the item's effect (by way of a call to `ExecuteTableBasedItemEffect`, which wraps `PokemonUseItemEffects`, which is what NPC items ultimately call down into as well), and for removing the item from the player's bag if it's single-use. `ItemUseCB_Medicine` makes no attempt whatsoever to communicate with the battle system, nor to leave any log of what actions it took (i.e. whether it consumed and applied the item).
 
 ### `CONTROLLER_CHOOSEPOKEMON`
 The controller responded to `CHOOSEACTION` by deciding to switch Pokemon, so now it has to pick a Pokemon to send out. Alternatively, the controller can cancel and return to choosing an action.
@@ -253,10 +253,10 @@ The `gBattleBufferA[gActiveBattler]` buffer is laid out as follows:
 | Offset | Type | Description |
 | -: | :-: | :- |
 | 0 | `u8` | Command ID: `CONTROLLER_CHOOSEPOKEMON`. |
-| 1 | `u8:4` | A party action constant (`PARTY_ACTION_`) defined in [`constants/party_menu.h`](/include/constants/party_menu.h). This includes sentinel values indicating when the battler is being prevented from switching out. |
-| 1 | `u8:4` | The [battler ID](./battle%20concepts.md#battler-id) of a Pokemon preventing `gActiveBattler` from switching out. This is an informative value used for printing error messages; prefer the party action constant to know when switchout is being prevented, not this value. |
+| 1 | `u8:4` | A party action constant (`PARTY_ACTION_`) defined in [`constants/party_menu.h`](https://github.com/pret/pokeemerald/tree/master/include/constants/party_menu.h). This includes sentinel values indicating when the battler is being prevented from switching out. |
+| 1 | `u8:4` | The battler ID of a Pokemon preventing `gActiveBattler` from switching out. This is an informative value used for printing error messages; prefer the party action constant to know when switchout is being prevented, not this value. |
 | 2 | `u8` | The party slot that the battler is in. The party menu relies on this being copied to `gBattleStruct->prevSelectedPartySlot`, so it can block you from switching a Pokemon out for itself. |
-| 3 | `u8` | If `gActiveBattler` is being prevented from switching out, then this indicates which ability (`ABILITY_` constant in [`constants/abilities.h`](/include/constants/abilities.h)) is preventing switchout. You can write it to `gLastUsedAbility` for printing in battle strings. This is an informative value used for printing error messages; prefer the party action constant to know when switchout is being prevented, not this value. |
+| 3 | `u8` | If `gActiveBattler` is being prevented from switching out, then this indicates which ability (`ABILITY_` constant in [`constants/abilities.h`](https://github.com/pret/pokeemerald/tree/master/include/constants/abilities.h)) is preventing switchout. You can write it to `gLastUsedAbility` for printing in battle strings. This is an informative value used for printing error messages; prefer the party action constant to know when switchout is being prevented, not this value. |
 | 4 | `u8[6]` | A mapping between the order of the trainer's party on the overworld, and the current order within battle. |
 
 You'll want to store the party mapping order somewhere, so you can pass it as an argument to `BtlController_EmitChosenMonReturnValue` when choosing to switch Pokemon. The local player controller copies it to `gBattlePartyCurrentOrder`, and the party menu relies on it being copied there.
@@ -278,7 +278,7 @@ The `gBattleBufferA[gActiveBattler]` buffer is laid out as follows:
 
 Note that the Pokemon's current HP (as accessed via `GetMonData`) is out of date. This is useful: you know what value to animate from (its outdated current HP), what value to animate to (the value passed alongside this command), and you can get the max HP (via `GetMonData`) &mdash; all the information you need.
 
-To actually animate the health bar, call `SetBattleBarStruct` (defined in [`battle_interface.h`](/include/battle_interface.h)). When snapping the health bar, pass zero instead of the real current HP, and (for the player) call `UpdateHpTextInHealthbox` (also in [`battle_interface.h`](/include/battle_interface.h)) to ensure the displayed HP number updates as well. Don't send a response until the health bar animation is complete.
+To actually animate the health bar, call `SetBattleBarStruct` (defined in [`battle_interface.h`](https://github.com/pret/pokeemerald/tree/master/include/battle_interface.h)). When snapping the health bar, pass zero instead of the real current HP, and (for the player) call `UpdateHpTextInHealthbox` (also in [`battle_interface.h`](https://github.com/pret/pokeemerald/tree/master/include/battle_interface.h)) to ensure the displayed HP number updates as well. Don't send a response until the health bar animation is complete.
 
 Remember: you can access `Pokemon` data structures for use in `GetMonData` calls via `gEnemyParty[gBattlerPartyIndexes[gActiveBattler]]` and `gPlayerParty[gBattlerPartyIndexes[gActiveBattler]]`.
 
@@ -327,9 +327,9 @@ This command is emitted by battle script commands &mdash; specifically, `fanfare
 ### `CONTROLLER_INTROSLIDE`
 At the start of a battle, the background art slides into view. This command kicks off that process: the controller should start the relevant animations and then finish handling the command *without* waiting for the animations to complete.
 
-The `gBattleBufferA[gActiveBattler][1]` byte is a terrain ID &mdash; one of the `BATTLE_TERRAIN_` constants from [`constants/battle.h`](/include/constants/battle.h).
+The `gBattleBufferA[gActiveBattler][1]` byte is a terrain ID &mdash; one of the `BATTLE_TERRAIN_` constants from [`constants/battle.h`](https://github.com/pret/pokeemerald/tree/master/include/constants/battle.h).
 
-All controllers should[^introslide-no-data] handle this the same way: pass the terrain ID as an argument to `HandleIntroSlide` (from [`battle_anim.h`](include/battle_anim.h)); then `gIntroSlideFlags |= 1`; then finish handling the command. The battle engine emits this command toward the battler at position 0 on the field without caring what controller will end up receiving it (see `BattleIntroPrepareBackgroundSlide` in [`battle_main.c`](/src/battle_main.c)).
+All controllers should[^introslide-no-data] handle this the same way: pass the terrain ID as an argument to `HandleIntroSlide` (from [`battle_anim.h`](https://github.com/pret/pokeemerald/tree/master/include/battle_anim.h)); then `gIntroSlideFlags |= 1`; then finish handling the command. The battle engine emits this command toward the battler at position 0 on the field without caring what controller will end up receiving it (see `BattleIntroPrepareBackgroundSlide` in [`battle_main.c`](https://github.com/pret/pokeemerald/tree/master/src/battle_main.c)).
 
 [^introslide-no-data]: If you want to experiment and try to implement something new, then go nuts, but be aware: your controller *must not* respond with any data. The battle intro uses `CONTROLLER_GETMONDATA` to load data for the four Pokemon initially on the battlefield, but doesn't bother to read that data until after `CONTROLLER_INTROSLIDE` has been handled. Responding to this message will overwrite your prior response to the `CONTROLLER_GETMONDATA` message, causing the battle engine to initialize `gBattleMons` with corrupt data.
 
@@ -343,7 +343,7 @@ The `gBattleBufferA[gActiveBattler]` buffer is laid out as follows:
 | Offset | Type | Endianness | Description |
 | -: | :-: | :-: | :- |
 | 0 | `u8` | --- | Command ID: `CONTROLLER_LINKSTANDBYMSG`. |
-| 1 | `u8` | --- | One of the `LINK_STANDBY_` constants from [`battle_controllers.h`](/include/battle_controllers.h). |
+| 1 | `u8` | --- | One of the `LINK_STANDBY_` constants from [`battle_controllers.h`](https://github.com/pret/pokeemerald/tree/master/include/battle_controllers.h). |
 | 2 | varies | --- | Data to be passed to the battle-recording system. |
 
 Your controller should call `RecordedBattle_RecordAllBattlerData(&gBattleBufferA[gActiveBattler][2])`, and then check the link standby mode and handle it accordingly:
