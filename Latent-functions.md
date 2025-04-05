@@ -39,7 +39,7 @@ It's common for Game Freak to create a task which initially has one handler func
 
 * A series of sequential operations which must be performed over time (e.g. the game startup cutscene). Each step in the sequence is given its own handler function, and upon completion of a given step, the task switches to the next step's handler. At the end of the sequence, the task will generally destroy itself, relying on CB2 to move onto whatever comes next.
 
-* A single task used as the main loop for a menu or similar system, where, when the system is idle, the task's handler function waits for input. When input is received, the handler function dispatches to functions which react to those inputs by switching the task's handler. This has the effect of allowing the menu to respond to player inputs over time (e.g. by playing sound effects, animating the menu, et cetera) while blocking input until the menu has finished responding.
+* A single task used as the main loop for a menu or similar system, where, when the system is idle, the task's handler function waits for input. When input is received, the handler function dispatches to functions which react to those inputs by switching the task's handler. This has the effect of allowing the menu to respond to player inputs over time (e.g. by playing sound effects, animating the menu, et cetera) while blocking input until the menu has finished responding. Once the menu has finished responding, the task's handler is switched back to the function that waits for input.
 
 #### Subordinate tasks
 
