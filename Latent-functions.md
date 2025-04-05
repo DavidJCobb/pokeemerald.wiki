@@ -13,9 +13,9 @@ As for *how* a function gets itself to be called once per frame, there are two c
 * The `getexp` battle script command is run when a Pokemon faints, to award EXP to all eligible Pokemon in the battle. The script command may trigger UI popups for EXP being awarded and for a Pokemon leveling up, and when a UI popup triggers, the command has to wait for the user to dismiss it; this means the command has to be latent. The command uses `gBattleScripting.getexpState` as its state variable, and uses `gBattleStruct->expValue` and `gBattleStruct->expGetterBattlerId` to track data that gets used across multiple stages of computation.
 * The `trygivecaughtmonnick` battle script also has to wait on GUI events and interactions. It uses `gBattleCommunication[MULTIUSE_STATE]` as its state variable, and relies on `gBattleStruct->caughtMonNick` to hold the player's chosen nickname for a caught Wild Pokemon.
 
-## The task system
+## Latent functions and the task system
 
-The task system exists as a way to coordinate latent functions. Each task is, in essence, a slot that can hold a small amount of data and a latent function to run.
+The task system exists as a framework to simplify latent functions. As mentioned above, latent functions have to store their state externally, so tasks allow you to pair a latent function with a small storage area (32 bytes). (Latent functions that need more storage space can use the game's [memory heap](https://en.wikipedia.org/wiki/Memory_pool).) Tasks also serve as a way to contain latent functions within a particular part of the game and make sure they don't accidentally "leak out" and run for longer than they should: there's a `ResetTasks` function that mass-deletes all tasks, and Game Freak calls it frequently.
 
 Game Freak's code typically resets all tasks when opening and closing menus, though there are some exceptions (e.g. any menu that can be open during a multiplayer link, since tasks also coordinate link communications; and a limited set of nested menus, where interrupting the parent menu would cause severe problems). In general, it's best to think of tasks as being scoped to screens and menus.
 
@@ -29,7 +29,9 @@ The following APIs are worth knowing about for tasks, if only to understand the 
 * **`FindTaskIdByFunc(fp)`:** Search for any running task whose handler function is the function pointer `fp`; return the ID of the found task, if any, or `TASK_NONE` otherwise.
 * **`SetTaskFuncWithFollowupFunc` and `SwitchTaskToFollowupFunc`:** These are convenience functions that co-opt some of a task's data buffer to store a function pointer. They exist to allow more generic swapping of a task's handler function: "Do X, and then do Y afterward," where "X" doesn't have to know or care what the follow-up function "Y" is.
 
-### Behaviors seen
+### Using tasks to coordinate latent functions
+
+Many of the game features that use tasks involve multi-step processes: run one latent function, and then another, and then another. Some game features require running multiple latent functions side-by-side. How does Game Freak use tasks to coordinate these functions?
 
 #### Handler swapping
 
