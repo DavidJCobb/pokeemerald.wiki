@@ -43,11 +43,11 @@ It's common for Game Freak to create a task which initially has one handler func
 
 #### Subordinate tasks
 
-It's common for Game Freak to use separate tasks for minor effects, such as individual animations in the game's startup cutscene, or ancillary animations (e.g. scroll indicators bobbing up and down) within menus. It's less common for Game Freak to have one subordinate task spawn its own subordinate task.
+It's common for Game Freak to use separate tasks for minor effects, such as individual animations in the game's startup cutscene, or minor animations within menus (e.g. scroll indicators bobbing up and down) . It's less common for Game Freak to have one subordinate task spawn its own subordinate task.
 
 ##### Finite subordinates
 
-In some cases, subordinate tasks are designed to run for a finite time and destroy themselves, with the timing arranged to ensure that they're dead by the time the primary task needs to move on; this is the case for the game's startup cutscene, where subordinate tasks used for graphics always destroy themselves, and always in time for their graphics to be unloaded and replaced.
+In some cases, subordinate tasks are designed to run for a finite time and destroy themselves, with the timing arranged to ensure that they're dead by the time the primary task needs to move on. This is the case for the game's startup cutscene, where subordinate tasks used for graphics always destroy themselves, and always in time for their graphics to be unloaded and replaced.
 
 ##### Communication with subordinates
 
