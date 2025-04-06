@@ -47,14 +47,19 @@ The <dfn>entry point</dfn> for the options menu &mdash; the place where it all s
 
 2. We reset a bunch of VRAM resources, so that we have a blank slate to work with:
 
-  * We use DMA functions to completely wipe all of VRAM.
-  * We force all backgrounds to position (0, 0), so that nothing we draw is shifted around on-screen.
-  * We deactivate all text printers.
-  * We set I/O registers related to screen windows, to prep for highlighting the menu item that the player's cursor is over.
+    * We use DMA functions to completely wipe all of VRAM.
+    * We force all backgrounds to position (0, 0), so that nothing we draw is shifted around on-screen.
+    * We deactivate all text printers.
+    * We set I/O registers related to screen windows, to prep for highlighting the menu item that the player's cursor is over.
   
-  We also initialize the VRAM backgrounds we want to use, and the UI windows we want to use. Those are defined in two variables: `sOptionMenuBgTemplates` and `sOptionMenuWinTemplates`, and we pass pointers to those variables into `InitBgsFromTemplates` and `InitWindows`, respectively. Finally, we use `ShowBg` calls to make our two background layers visible.
+    We also initialize the VRAM backgrounds we want to use, and the UI windows we want to use. Those are defined in two variables: `sOptionMenuBgTemplates` and `sOptionMenuWinTemplates`, and we pass pointers to those variables into `InitBgsFromTemplates` and `InitWindows`, respectively. Finally, we use `ShowBg` calls to make our two background layers visible.
 
 3. We reset a few more resources: we interrupt any ongoing color palette fade, we halt any ongoing scanline effect<sup><a name="footnote-src-scanlines" href="#footnote-scanlines">[1]</a></sup>, we reset all sprites, and we reset all tasks.
+
+> [!IMPORTANT]
+> Most of Game Freak's menus reset all tasks when they open. This can help make sure that nothing accidentally "leaks in" from other screens and menus, and it can also make sure that the game engine doesn't have to waste time running code (e.g. some overworld tasks) that shouldn't do anything while the menu is open. However, some major game systems, like multiplayer link communications, also make use of tasks, and resetting *those* tasks early could break those systems. If a menu can be opened during a multiplayer link, then it shouldn't reset tasks; and indeed, if you look at `SetupBagMenu` in [`item_menu.c`](https://github.com/pret/pokeemerald/blob/master/src/item_menu.c), you'll see that it only resets tasks if no multiplayer link is happening.
+>
+> In rarer cases, a "parent" menu may rely on tasks, while opening "child" menus that share those tasks, and so the child menus have to avoid resetting tasks in order to avoid disrupting their parent. The PokéNav and Pokédex sub-screens are examples. When in doubt, take a look at other menus that can be opened from the same place as your menu, and see what they do about tasks.
 
 4. We use a function call to load the player's preferred border style for dialogs: `LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, 0x1A2)`. The arguments are as follows:
 
