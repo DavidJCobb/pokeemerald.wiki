@@ -1,6 +1,6 @@
 [link-main-callbacks]: https://github.com/pret/pokeemerald/wiki/Overview%E2%88%B6-The-Game-Loop
-[link-part-1]: https://github.com/DavidJCobb/pokeemerald/wiki/UI-tutorial-01
-[link-part-2]: https://github.com/DavidJCobb/pokeemerald/wiki/UI-tutorial-02
+[link-part-1]: https://github.com/DavidJCobb/pokeemerald/wiki/How-Menus-Work-%E2%80%90-Part-1
+[link-part-2]: https://github.com/DavidJCobb/pokeemerald/wiki/How-Menus-Work-%E2%80%90-Part-2
 [link-part-1-screen-windows]: https://github.com/DavidJCobb/pokeemerald/wiki/UI-tutorial-01#screen-color-effects
 [link-part-2-option-value-color]: https://github.com/DavidJCobb/pokeemerald/wiki/UI-tutorial-02#text-printers
 [link-tasks]: https://github.com/pret/pokeemerald/wiki/Overview%E2%88%B6-The-Task-System
