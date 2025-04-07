@@ -113,6 +113,13 @@ Here are some commonly used functions for manipulating backgrounds that have bee
       <dd>Uses a list of <code>BgTemplate</code>s to set up the GBA's background layers. You'll want to pass <code>0</code> (text mode) for <code>bgMode</code>. The <code>templates</code> argument should be the name of your list variable; no ampersand needed. If your list variable is named <code>sMyCoolBackgroundList</code>, then <code>numTemplates</code> should be <code>ARRAY_COUNT(sMyCoolBackgroundList)</code>.</dd>
    <dt><code>s32 ChangeBgX(u8 bg, s32 value, u8 op)</code> and <code>ChangeBgY</code></dt>
       <dd>These functions allow you to move the background around. The <code>op</code> should be <code>BG_COORD_SET</code>, <code>BG_COORD_ADD</code>, or <code>BG_COORD_SUB</code>. I/O registers are write-only, but these functions remember the values they've written in, so as long as you use them, you can read, add, or subtract the background's coordinates. Of course, even some of Game Freak's code ignores these functions and writes to the I/O registers directly, so when your menu opens, you should begin by using <code>BG_COORD_SET</code> to force each of your background layers to position (0, 0). The options menu does that for all four layers even though it only uses two of them.</dd>
+   <dt><code>u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)</code></dt>
+      <dd>This function loads tile graphics from <code>src</code>, a pointer to ROM or RAM<sup><a name="footnote-src-tiles-from-ram" href="#footnote-tiles-from-ram">[1]</a></sup>, into VRAM, given a background layer and a destination tile ID (<code>destOffset</code>) to load to. The <code>size</code> is the size of the tile data in bytes; remember that a single tile graphic is 0x20 (32) bytes, so this should be 0x20 times however many tiles you plan to load.</dd>
+   <dt><code>void FillBgTilemapBufferRect(u8 bg, u16 tileNum, u8 x, u8 y, u8 width, u8 height, u8 palette)</code></dt>
+      <dd>
+         <p>This function takes a background layer, a tile ID, and a color palette ID, and fills a rectangular area of the tilemap with that tile and palette. For typical tile-based graphics, such as the borders shown on dialog boxes, this function is what you'll use after loading the tiles into VRAM, to actually place those tiles on the screen.</p>
+         <p>Note that this function doesn't write directly into VRAM. Rather, Emerald's engine maintains copies of the tilemaps in RAM, and this function modifies those copies. When you're done editing the tilemap, you can push the whole thing into VRAM all at once by calling <code>CopyBgTilemapBufferToVram(bg)</code>.</p>
+      </dd>
 </dl>
 
 
@@ -253,9 +260,9 @@ Here are some commonly used functions for manipulating these windows.
             <dt>COPYWIN_NONE</dt>
                <dd>Does nothing.</dd>
             <dt>COPYWIN_MAP</dt>
-               <dd>Only updates the window's tilemap, not its tileset.</dd>
+               <dd>Only updates the window's tilemap (by calling <code>CopyBgTilemapBufferToVram</code>, described above, for you). The tile graphics themselves are not updated.</dd>
             <dt>COPYWIN_GFX</dt>
-               <dd>Only updates the window's tileset, not its tilemap.</dd>
+               <dd>Only updates the window's tile graphics, not its tilemap.</dd>
             <dt>COPYWIN_FULL</dt>
                <dd>Updates the window's tileset and tilemap.</dd>
          </dl>
@@ -380,6 +387,8 @@ Here are some of the useful functions for printing text. At minimum, you'll need
 
 We've looked at menu graphics as the GBA hardware sees them, and we've looked at some of the supporting tech that Game Freak has built around that. In the next article, we can begin looking at a simple menu: what *code* would we actually run in order to manipulate this stuff? What do we *do* with all these concepts?
 
-<!--
-   This includes things like how to open a menu i.e. resetting VRAM, scanline effects, sprites, palettes, etc.; how to load a palette to use; how to spawn a task to serve as our frame handler; how to react to input; and so on.
--->
+----
+
+<!-- GitHub-flavored Markdown has a built-in footnotes feature... which, as of this writing, is completely broken in repo wiki articles, and has been for years. Terrific. -->
+
+<a name="footnote-tiles-from-ram"></a><sup>**[1]**</sup> This is sort of an advanced topic, but... if you're feeling clever, you may try generating tile graphics via program code, storing them in RAM and copying them to VRAM. If you do, you'll probably store the tile graphics as local variables on the stack, call <code>LoadBgTiles</code>,... and then see broken graphics. <code>LoadBgTiles</code> queues a DMA transfer, but Emerald's engine doesn't <em>perform</em> those transfers immediately. Rather, it runs them in batches during what's called the "v-blank interval," a pause between drawing one frame of animation and drawing the next. If you want to construct tile graphics using program code, you'll need to store them somewhere persistent, such as a [heap-allocated buffer](https://github.com/pret/pokeemerald/blob/master/include/malloc.h). [↩](#footnote-src-tiles-from-ram)
