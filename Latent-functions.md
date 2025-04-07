@@ -2,10 +2,11 @@ A **latent function** is a function whose execution is distributed over multiple
 
 The general pattern is this: the latent function is built as a switch-case statement, switching on a "state" variable of some sort. The variable is typically a counter, being incremented at the end of each case, though that may be different when branching execution is needed. The latent function is called once per frame until its work completes. Any variables that are needed across multiple stages of computation (including the "state" variable itself) can't be local (because they'll be lost at the end of each frame) and must be stored elsewhere.
 
-As for *how* a function gets itself to be called once per frame, there are two common cases:
+As for *how* a function gets itself to be called once per frame, there are three common cases:
 
 * Some processes are implemented as frame callback handlers (e.g. the functions whose names are prefixed with `CB2`).
 * For battle scripts, the script instruction pointer doesn't advance automatically; battle script commands must advance it manually. If they don't advance the instruction pointer, then they'll just run again on the next frame.
+* The task system exists as a way to help set up latent functions. Tasks get processed on every frame.
 
 ## Basic examples
 
