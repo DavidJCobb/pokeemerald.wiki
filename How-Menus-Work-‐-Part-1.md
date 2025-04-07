@@ -54,7 +54,7 @@ These effects can be useful. The Options menu, for example, uses a screen effect
 
 The GBA's hardware can be used to divide the screen up into four regions. Three of them are called "windows," and the fourth is the "not in any window" region. We're mainly concerned with the two rectangular regions, called Window 0 and Window 1. (There's also an "OBJ Window:" if you have any specially-marked "window sprites" on-screen, the sprites themselves are invisible, but their non-transparent pixels define what parts of the screen are in the OBJ Window.) When any windows are enabled, you can control which layers, if any, are visible within each of the four screen regions. You can also control whether the screen color effect is applied to a given region, and that's how we can cut a hole into the screen color effect.
 
-(I'll mention this again when it comes up, but a quick note: Game Freak's UI code uses the term "window" to refer to something else. Personally, when I need to refer to both kinds of "window" at the same time, I tend to use "screen window" for the GBA's hardware-level window and "paint window" for Game Freak's system.)
+(I'll mention this again when it comes up, but a quick note: within most of Emerald's UI code, the term "window" is used to refer to something else.)
 
 Here's the code that the options menu uses to set up this effect, with some formatting changes for legibility:
 
