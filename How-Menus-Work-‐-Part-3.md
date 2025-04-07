@@ -43,9 +43,9 @@ The <dfn>entry point</dfn> for the options menu &mdash; the place where it all s
 
 `CB2_InitOptionMenu` sets up the menu's graphics, creates a task to power the menu, performs a fade-in from black, and then sets main callback 2 to `MainCB2`. From that point onward, the task handles all of the menu's behavior. `CB2_InitOptionMenu` runs over the course of multiple frames, using a counter to keep track of what step it's on; going frame by frame, here's what it's doing:
 
-1. We call `SetVBlankCallback(NULL)` to temporarily disable all graphics updates. This means that we can set up the menu, and draw its first frame, without worrying about a half-drawn menu being displayed.
+0. We call `SetVBlankCallback(NULL)` to temporarily disable all graphics updates. This means that we can set up the menu, and draw its first frame, without worrying about a half-drawn menu being displayed.
 
-2. We reset a bunch of VRAM resources, so that we have a blank slate to work with:
+1. We reset a bunch of VRAM resources, so that we have a blank slate to work with:
 
     * We use DMA functions to completely wipe all of VRAM.
     * We force all backgrounds to position (0, 0), so that nothing we draw is shifted around on-screen.
@@ -54,25 +54,25 @@ The <dfn>entry point</dfn> for the options menu &mdash; the place where it all s
   
     We also initialize the VRAM backgrounds we want to use, and the UI windows we want to use. Those are defined in two variables: `sOptionMenuBgTemplates` and `sOptionMenuWinTemplates`, and we pass pointers to those variables into `InitBgsFromTemplates` and `InitWindows`, respectively. Finally, we use `ShowBg` calls to make our two background layers visible.
 
-3. We reset a few more resources: we interrupt any ongoing color palette fade, we halt any ongoing scanline effect<sup><a name="footnote-src-scanlines" href="#footnote-scanlines">[1]</a></sup>, we reset all sprites, and we reset all tasks.
+2. We reset a few more resources: we interrupt any ongoing color palette fade, we halt any ongoing scanline effect<sup><a name="footnote-src-scanlines" href="#footnote-scanlines">[1]</a></sup>, we reset all sprites, and we reset all tasks.
 
 > [!IMPORTANT]
 > Most of Game Freak's menus reset all tasks when they open. This can help make sure that nothing accidentally "leaks in" from other screens and menus, and it can also make sure that the game engine doesn't have to waste time running code (e.g. some overworld tasks) that shouldn't do anything while the menu is open. However, some major game systems, like multiplayer link communications, also make use of tasks, and resetting *those* tasks early could break those systems. If a menu can be opened during a multiplayer link, then it shouldn't reset tasks; and indeed, if you look at `SetupBagMenu` in [`item_menu.c`](https://github.com/pret/pokeemerald/blob/master/src/item_menu.c), you'll see that it only resets tasks if no multiplayer link is happening.
 >
 > In rarer cases, a "parent" menu may rely on tasks, while opening "child" menus that share those tasks, and so the child menus have to avoid resetting tasks in order to avoid disrupting their parent. The PokéNav and Pokédex sub-screens are examples. When in doubt, take a look at other menus that can be opened from the same place as your menu, and see what they do about tasks.
 
-4. We use a function call to load the player's preferred border style for dialogs: `LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, 0x1A2)`. The arguments are as follows:
+3. We use a function call to load the player's preferred border style for dialogs: `LoadBgTiles(1, GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->tiles, 0x120, 0x1A2)`. The arguments are as follows:
 
     * We want this on background layer `1`.
     * `GetWindowFrameTilesPal` will find the *n*-th border style, and give you a means to access its `tiles` or its color `pal`ette. In this case, *n* is the player's preference, pulled from the savedata. For this function, we're just loading the tile graphics; we'll load the palette later.
     * A single tile is 0x20 (32) bytes. We're loading 9 tiles (including an empty tile for the center region inside the borders), so we need to transfer 0x120 bytes (0x20 * 9).
     * We have to decide where in VRAM to put these tiles. The choice we've made is tile ID 0x1A2. We're loading nine tiles, so this will consume all tiles in the range [0x1A2, 0x1AA].
 
-5. We load the color palette for the options menu's non-text graphics, and we load the color palette for the player's preferred border style.
+4. We load the color palette for the options menu's non-text graphics, and we load the color palette for the player's preferred border style.
 
-6. We load the color palette for the options menu's text.
+5. We load the color palette for the options menu's text.
 
-7. The `PutWindowTilemap` function reserves some RAM for the menu header's UI window. When we make certain changes to the window's tile data, those changes are made to that portion of RAM, so that they can later be copied into VRAM all at once. This is more efficient than constantly making smaller copies from RAM to VRAM.
+6. The `PutWindowTilemap` function reserves some RAM for the menu header's UI window. When we make certain changes to the window's tile data, those changes are made to that portion of RAM, so that they can later be copied into VRAM all at once. This is more efficient than constantly making smaller copies from RAM to VRAM.
 
     Once we've reserved that memory, we paint into it using `DrawHeaderText`. (The header never changes, so this is the only time we call `DrawHeaderText`.) Inside that function, we start by filling the entire UI window with color 1 (white), to blank it out. Then, we draw the options text, setting it to draw instantly rather than with an animation; and finally, we use `CopyWindowToVram` to send everything we've just drawn from RAM to VRAM.
 
@@ -85,17 +85,17 @@ static void DrawHeaderText(void)
 }
 ```
 
-8. We spend one frame doing nothing. Maybe an older menu design did something here, and the code was scrapped before the game was released?
+7. We spend one frame doing nothing. Maybe an older menu design did something here, and the code was scrapped before the game was released?
 
-9. We set up the options list UI window similarly to the header: `PutWindowTilemap` and then `DrawOptionMenuTexts`. This draws the names of each option, but not their values. The menu never scrolls or hides any option, so we never need to call `DrawOptionMenuTexts` again after this.
+8. We set up the options list UI window similarly to the header: `PutWindowTilemap` and then `DrawOptionMenuTexts`. This draws the names of each option, but not their values. The menu never scrolls or hides any option, so we never need to call `DrawOptionMenuTexts` again after this.
 
-10. We call `DrawBgWindowFrames` to draw the borders around the two parts of the options menu. This is the only time we call that function.
+9. We call `DrawBgWindowFrames` to draw the borders around the two parts of the options menu. This is the only time we call that function.
 
     If we scroll down to its definition, we'll see that the code defines a bunch of convenience macros for readability: the tile IDs of the different tiles that make up the dialog border style. We loaded those tiles to ID 0x1A2, so they're numbered from there onward. We call `FillBgTilemapBufferRect` repeatedly to draw each tile in its proper place: that function modifies a background layer's tilemap, allowing you to paste a single tile ID over any rectangular group of tiles in the layer.
 
-11. We create a task to power the menu, and set up the task data. We then draw the options' values, and use `CopyWindowToVram` to copy the drawn content from RAM into VRAM.
+10. We create a task to power the menu, and set up the task data. We then draw the options' values, and use `CopyWindowToVram` to copy the drawn content from RAM into VRAM.
 
-12. Finally, we've finished setting up the menu and drawing its initial content, so we now prepare to display it. We trigger a fade-in from black, reset the v-blank callback so that the GBA hardware can process graphics updates again, and set main callback 2 to a simple function that performs basic sprite and graphical updates on demand. From here on out, main callback 2 won't power our menu; the task that we've created will.
+11. Finally, we've finished setting up the menu and drawing its initial content, so we now prepare to display it. We trigger a fade-in from black, reset the v-blank callback so that the GBA hardware can process graphics updates again, and set main callback 2 to a simple function that performs basic sprite and graphical updates on demand. From here on out, main callback 2 won't power our menu; the task that we've created will.
 
 The menu task's initial handler is `Task_OptionMenuFadeIn`. This doesn't do anything other than wait for the current fade-in from black to complete, by checking `!gPaletteFade.active`. After that, it sets the task's handler to `Task_OptionMenuProcessInput`. From this point onward, the menu is fully open and interactive.
 
