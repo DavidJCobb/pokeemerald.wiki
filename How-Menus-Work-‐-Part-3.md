@@ -41,7 +41,7 @@ We declare all of our functions up-front before defining them.
 
 The <dfn>entry point</dfn> for the options menu &mdash; the place where it all starts &mdash; is `CB2_InitOptionMenu`. The function is installed by being passed to `SetMainCallback2`, which is very convenient for us: when you change [main callback 2][link-main-callbacks] this way, the game tracks the previous callback in `gMain.savedCallback`, and this means that when we later *close* the options menu, we can just call `SetMainCallback2(gMain.savedCallback)` to go back to whatever the game was doing before it opened the options menu.
 
-`CB2_InitOptionMenu` sets up the menu's graphics, creates a task to power the menu, performs a fade-in from black, and then sets main callback 2 to `MainCB2`. From that point onward, the task handles all of the menu's behavior. Since setup is done one frame at a time, let's look at it one frame at a time.
+`CB2_InitOptionMenu` sets up the menu's graphics, creates a task to power the menu, performs a fade-in from black, and then sets main callback 2 to `MainCB2`. From that point onward, the task handles all of the menu's behavior. `CB2_InitOptionMenu` runs over the course of multiple frames, using a counter to keep track of what step it's on; going frame by frame, here's what it's doing:
 
 1. We call `SetVBlankCallback(NULL)` to temporarily disable all graphics updates. This means that we can set up the menu, and draw its first frame, without worrying about a half-drawn menu being displayed.
 
@@ -74,7 +74,7 @@ The <dfn>entry point</dfn> for the options menu &mdash; the place where it all s
 
 7. The `PutWindowTilemap` function reserves some RAM for the menu header's UI window. When we make certain changes to the window's tile data, those changes are made to that portion of RAM, so that they can later be copied into VRAM all at once. This is more efficient than constantly making smaller copies from RAM to VRAM.
 
-    Once we've reserved that memory, we paint into it using `DrawHeaderText`. The header never changes, so this is the only time we call `DrawHeaderText`. That function looks like this:
+    Once we've reserved that memory, we paint into it using `DrawHeaderText`. (The header never changes, so this is the only time we call `DrawHeaderText`.) Inside that function, we start by filling the entire UI window with color 1 (white), to blank it out. Then, we draw the options text, setting it to draw instantly rather than with an animation; and finally, we use `CopyWindowToVram` to send everything we've just drawn from RAM to VRAM.
 
 ```c
 static void DrawHeaderText(void)
@@ -85,9 +85,7 @@ static void DrawHeaderText(void)
 }
 ```
 
-    We start by filling the entire UI window with color 1 (white), to blank it out. Then, we draw the options text, setting it to draw instantly rather than with an animation; and finally, we use `CopyWindowToVram` to send everything we've just drawn from RAM to VRAM.
-
-8. We spend one frame doing nothing. Maybe that's leftover from an older menu design that Game Freak scrapped?
+8. We spend one frame doing nothing. Maybe an older menu design did something here, and the code was scrapped before the game was released?
 
 9. We set up the options list UI window similarly to the header: `PutWindowTilemap` and then `DrawOptionMenuTexts`. This draws the names of each option, but not their values. The menu never scrolls or hides any option, so we never need to call `DrawOptionMenuTexts` again after this.
 
