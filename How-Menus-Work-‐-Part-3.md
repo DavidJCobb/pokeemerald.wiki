@@ -167,6 +167,8 @@ The general flow for a menu, then, is this:
 
 ----
 
+## Footnotes
+
 <!-- GitHub-flavored Markdown has a built-in footnotes feature... which, as of this writing, is completely broken in repo wiki articles, and has been for years. Terrific. -->
 
 <a name="footnote-scanlines"></a><sup>**[1]**</sup> Scanline effects are, broadly, effects that apply individually to each row of pixels on-screen: you can ask the GBA to run a fast, simple function in the brief microseconds between when it finishes updating one physical row of pixels and when it starts updating the next. Two examples of scanline effects in Emerald are wavy distortions applied to the screen (when starting some battles from the overworld) and the black shadow drawn when using Flash in dark caves ([screen windows][link-part-1-screen-windows] are set to pitch-black, and their sizes are changed at each row of pixels, to create a round hole in the windows). [↩](#footnote-src-scanlines)
