@@ -125,7 +125,7 @@ Here are some commonly used functions for manipulating backgrounds that have bee
 
 ## Windows
 
-Not to be confused with the GBA's hardware-level screen windows, Game Freak has a "window" system that allows you to draw arbitrary graphics, most notably text, on the background layer, programmatically.
+Not to be confused with the GBA's hardware-level screen windows, Game Freak has a "window" system that allows you to draw arbitrary graphics, most notably text, on the background layer, programmatically. In other programming environments, such as HTML5 and JavaScript, these "windows" would be called "canvases."
 
 Think about text in the Pokemon GBA games versus text in the classic Game Boy and Game Boy Color games. The old games used a monospaced font where each symbol fit exactly inside of an 8x8px tile, so they could just load the character set into the VRAM tileset and then reference characters within the tilemap. However, the GBA games were the first to use a proportional font, where the width of each symbol varies, and they didn't burn an entire tile on each character: a lowercase I and a lowercase L would appear flush against each other, sharing on-screen tiles if necessary. This of course means that wherever text is being drawn, every tilemap tile needs its own, unique, tileset graphic: if you take a screenshot of some text from Pokemon Emerald and cut out a random 8x8px tile, odds are you're going to end up with a unique fragment of sliced letters that isn't repeated anywhere else on-screen. If you're displaying text in a 5x2-tile region, you'll need 5 times 2 = 10 tiles in the tileset to draw that text onto.
 
