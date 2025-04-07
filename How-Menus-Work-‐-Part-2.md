@@ -239,24 +239,27 @@ Here are some commonly used functions for manipulating these windows.
 
 <dl>
    <dt><code>bool16 InitWindows(const struct WindowTemplate *templates)</code></dt>
-      <dd>This function takes a list of windows as its argument, and initializes them. It relies on <code>DUMMY_WIN_TEMPLATE</code> being the last list element; forget to include that, and it won't know where the list ends!</dd>
+      <dd>This function deletes all existing windows, and then takes a list of new window definitions (its argument) and initializes them. It relies on <code>DUMMY_WIN_TEMPLATE</code> being the last list element; forget to include that, and the function won't know where the list ends!</dd>
+   <dt><code>void PutWindowTilemap(u8 windowId)</code></dt>
+      <dd>The <code>InitWindows</code> function only sets up the window itself. To set up its tilemap data, you'll need to call this function. This stages the tilemap data within RAM; a later call to <code>CopyWindowToVram</code> (see below) will be needed to forward those changes from RAM to VRAM.</dd>
    <dt><code>void FillWindowPixelBuffer(u8 windowId, u8 fillValue);</code></dt>
       <dd>This function fills the window's entire area with a solid color. The color should be specified as <code>PIXEL_FILL(n)</code> where <code>n</code> should be replaced with a color index within the window's 16-color palette.</dd>
    <dt><code>void BlitBitmapToWindow(u8 windowId, const u8 *pixels, u16 x, u16 y, u16 width, u16 height)</code></dt>
       <dd>Copy the 4-bits-per-pixel image located at <code>pixels</code> to the specified window, displaying it at the given coordinates (in pixels) and cropping(?) it to the given size (in pixels).</dd>
    <dt><code>void CopyWindowToVram(u8 windowId, u8 mode);</code></dt>
       <dd>
-         <p>When you draw to a window using text printers (we'll get to those) or functions like <code>FillWindowPixelRect</code>, you're actually drawing to a <em>copy</em> of the window's tilemap maintained in RAM. This allows you to fully draw a window's contents and then push them to VRAM via DMA when you're done, so that the user doesn't potentially see individual parts of the window while you're drawing them. The <code>mode</code> parameter should be one of the following:</p>
+         <p>When you draw to a window using text printers (we'll get to those) or functions like <code>FillWindowPixelRect</code>, you're actually drawing to a <em>copy</em> of the window's tiles maintained in RAM. This allows you to fully draw a window's contents and then push them to VRAM via DMA when you're done, so that the user doesn't potentially see individual parts of the window while you're drawing them. The <code>mode</code> parameter should be one of the following:</p>
          <dl>
             <dt>COPYWIN_NONE</dt>
                <dd>Does nothing.</dd>
             <dt>COPYWIN_MAP</dt>
-               <dd>Only updates the window's tilemap, not its tileset. Given what windows are for, this won't usually be what you want.</dd>
+               <dd>Only updates the window's tilemap, not its tileset.</dd>
             <dt>COPYWIN_GFX</dt>
                <dd>Only updates the window's tileset, not its tilemap.</dd>
             <dt>COPYWIN_FULL</dt>
-               <dd>Updates the window's tileset and tilemap. This is the best option to <em>guarantee</em> that your changes are displayed.</dd>
+               <dd>Updates the window's tileset and tilemap.</dd>
          </dl>
+         <p>When a window is first created, you'll need to do a "map" or "full" update, so that the background layer's tilemap is properly updated. After that, though, you're generally not going to be re-arranging a window's tiles; you'll just be painting over the tile IDs that it's already using, so a "graphics" update should be sufficient.</p>
       </dd>
 </dl>
 
