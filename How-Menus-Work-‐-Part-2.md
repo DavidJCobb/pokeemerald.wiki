@@ -389,6 +389,8 @@ We've looked at menu graphics as the GBA hardware sees them, and we've looked at
 
 ----
 
+## Footnotes
+
 <!-- GitHub-flavored Markdown has a built-in footnotes feature... which, as of this writing, is completely broken in repo wiki articles, and has been for years. Terrific. -->
 
 <a name="footnote-tiles-from-ram"></a><sup>**[1]**</sup> This is sort of an advanced topic, but... if you're feeling clever, you may try generating tile graphics via program code, storing them in RAM and copying them to VRAM. If you do, you'll probably store the tile graphics as local variables on the stack, call <code>LoadBgTiles</code>,... and then see broken graphics. <code>LoadBgTiles</code> queues a DMA transfer, but Emerald's engine doesn't <em>perform</em> those transfers immediately. Rather, it runs them in batches during what's called the "v-blank interval," a pause between drawing one frame of animation and drawing the next. If you want to construct tile graphics using program code, you'll need to store them somewhere persistent, such as a [heap-allocated buffer](https://github.com/pret/pokeemerald/blob/master/include/malloc.h). [↩](#footnote-src-tiles-from-ram)
