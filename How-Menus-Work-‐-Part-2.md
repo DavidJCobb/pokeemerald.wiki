@@ -1,4 +1,6 @@
-In the last part of this guide, we covered the basic concepts that come into play when displaying the kinds of GBA graphics that Game Freak uses in their menus. Now, it's time to review the systems that Game Freak has built on top of those.
+[link-part-1]: https://github.com/DavidJCobb/pokeemerald/wiki/How-Menus-Work-%E2%80%90-Part-1
+
+In [the previous part of this guide][link-part-1], we covered the basic concepts that come into play when displaying the kinds of GBA graphics that Game Freak uses in their menus. Now, it's time to review the systems that Game Freak has built on top of those.
 
 ## Backgrounds
 
