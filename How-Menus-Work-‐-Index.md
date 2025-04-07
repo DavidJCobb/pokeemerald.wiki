@@ -8,6 +8,6 @@ This guide to Emerald's menus is divided into three parts:
 
 * In **[Part 1][link-part-1]**, we focus on the basic concepts of tile-based graphics on a GBA, most notably background layers and VRAM.
 
-* In **[Part 2][link-part-2]**, we focus on how to properly manage the VRAM budget, and on the tools that Game Freak built to simplify common behaviors like drawing text.
+* In **[Part 2][link-part-2]**, we focus on how to properly manage the VRAM budget, what functions we can use to interact with VRAM, and what tools Game Freak built to simplify common behaviors like drawing text.
 
 * In **[Part 3][link-part-3]**, we explore the Options menu's code, walking through how the menu sets itself up, how it reacts to input, and how it displays its contents.
