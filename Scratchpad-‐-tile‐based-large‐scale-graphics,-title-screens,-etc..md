@@ -17,7 +17,7 @@
 
 * Tilemap Studio appears to be abandonware. Don't bet on any of this ever being fixed.
 
-* Hand-editing color palettes: the GBA uses 15-bit colors (i.e. 5-bit color channels), so all color channel values must be multiples of 8.
+* Hand-editing color palettes: the GBA uses 15-bit colors (i.e. 5-bit color channels), so all color channel values must be multiples of 8 at run-time. The tools that generate/convert/compile/etc. your graphics for you will round colors as needed.
 
 * Loading tilemapped graphics: Code like the following will pull the data into your source file: `scaninc`, part of the build process, will detect the `.lz` paths and LZ4-compress your graphics for you. You can then load the graphics into VRAM via `LZ77UnCompVram(sTitleScreenArtBgFrontGfx, some_pointer)` where `some_pointer` is the raw memory address (which must be in VRAM) to load to.
 
