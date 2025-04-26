@@ -1,10 +1,10 @@
-Writing this here for now, in case it helps reviewers. I'm probably going to contribute a wiki article once I have a more complete picture of how this all connects to the broader battle engine.
-
 One way to think of battles is as a series of communications between the core battle engine, and the battle controllers that direct each battler, with "commands" exchanged between them. (These are more properly understood as "messages," since they're sent in both directions but the engine is always in charge, but PRET already uses "battle messages" to refer to predefined UI strings.) Controllers become active whenever a command has been sent to them; controllers may optionally reply with at most one command; and controllers will deactivate themselves when they're finished dealing with the command they've received, at which point their response (if they sent one) will be read by the engine.
 
 `BattleMainCB1` is responsible for coordinating these processes. Every frame, it runs a latent process within the core engine (that being whatever function was written to `gBattleMainFunc`), and then runs the latent processes for any controllers that are currently active.
 
 Battle scripts execute on behalf of the battle engine, suspending whatever latent process invoked them. That is: invoking a battle script *typically* involves calling some function which, under the hood, sets the script instruction pointer (`gBattlescriptCurrInstr`) to the address of the script, and then sets `gBattleMainFunc` to one of the internal functions that actually handles executing the script. This means that script execution will begin on the next frame, and the battle engine won't be doing anything else until the script finishes. The exception to this is "selection scripts," covered in more detail below.
+
+We can think of the battle engine and the battle controllers, then, as side-by-side processes. The former is responsible for activation of the latter, and will occasionally wait until the latter becomes idle before proceeding.
 
 ## Communication between the engine and the controllers
 
