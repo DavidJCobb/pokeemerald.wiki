@@ -9,6 +9,25 @@ Battle scripts execute on behalf of the battle engine, suspending whatever laten
 
 We can think of the battle engine and the battle controllers, then, as side-by-side processes. The former is responsible for activation of the latter, and will occasionally wait until the latter becomes idle before proceeding.
 
+## Communication over a multiplayer link
+
+The following data is synchronized over a multiplayer link:
+
+* Engine-to-controller messages
+* Controller-to-engine messages
+* `gActiveBattler`
+* `gBattlerAttacker`
+* `gBattlerTarget`
+* `gAbsentBattlerFlags`
+* `gEffectBattler`
+
+Data is sent when...
+
+* A message is dispatched between the engine and a battle controller
+* A battle controller becomes idle (i.e. it finishes handling a message)
+
+...And that's it. The vast majority of data sync is done via battle controllers; for example, `BattleIntroGetMonsData` fetches Pokemon data by just dispatching to the battle controllers and asking them to send the Pokemon data back.
+
 ## Communication between the engine and the controllers
 
 As mentioned, battles are generally a series of communications between the core battle engine and the battle controller. The general procedure is that the battle engine sends a message to a controller and then sets flags to mark the controller as "active;" the controller then receives these messages, reacts to them (potentially including sending a message back to the engine), and then clears its flag to signal when it's done reacting. In general, only one message can be passed at a time (i.e. the engine waits for the controller to become idle, and then checks for a reply if one would be relevant).
