@@ -19,3 +19,40 @@ If Pokemon worked like some other games with networked play, then the "link mast
 As mentioned, battle scripts execute on behalf of the battle engine, suspending whatever latent process invoked them; execution of a script is a potential `gBattleMainFunc`, and so if the battle engine is executing a script on a given frame, it's generally not going to do anything else on that frame. Queueing script execution is almost always done by calling helper functions like `BattleScriptExecute`, such that script execution will begin on the next frame.
 
 The sole exception I'm aware of offhand is "selection scripts." The `HandleTurnActionSelectionState` function is responsible for prompting battle controllers to select an action for the current turn, and handling their selection. Some actions may directly trigger a script to run (e.g. trying to run from a trainer battle will trigger a script for the "There's no running from a trainer battle!" message). These "selection scripts" are executed by `HandleTurnActionSelectionState` directly, i.e. `HandleTurnActionSelectionState` marks a given script as the "selection script" and afterward, it manages the script instruction pointer and actually executes the current script opcode, until such time as the script completes.
+
+### Managing script execution
+
+The battle script engine uses two stacks: one for script instruction pointers, and one for `gBattleMainFunc` pointers. These are managed using the following functions:
+
+| Start execution | Exit script command | Suspends engine | Suspends script | Description |
+| :- | :- | :-: | :-: | :- |
+| `BattleScriptExecute(pScript)` | `end` or `end2` | Yes | No | Suspend the current latent process, and go to a top-level script. Unsuitable for use by any code that might run on behalf of an already-running script. |
+| `BattleScriptPushCursorAndCallback(pScript)` | `end3` | Yes | Yes | Suspend the current latent process and script, and call a nested script. Use to call scripts from within a native-code latent process that may be running on behalf of a script. For example, `AbilityBattleEffects` can be called by the battle engine or by battle script commands, so it uses this method to invoke scripts. |
+| `BattleScriptPushCursor(); gBattlescriptCurrInstr = pScript;` | `return` | No | Yes | Suspend the current script, and call a nested script. Use to call scripts from within a script command. |
+| script: `call pScript` | `return` | No | Yes | Suspend the current script, and call a nested script. Use to call scripts from within a script. |
+
+Those functions, in specific, are:
+
+* **`BattleScriptExecute`: Suspend the current latent process, and go to a top-level script.** Suitable for use by the battle engine during a turn action. Not suitable for use by anything that may be run from within a script, as this clobbers `gBattlescriptCurrInstr` rather than pushing the prior value onto the script stack.
+  
+  Pushes the current latent process (`gBattleMainFunc`) onto the script stack, sets `gCurrentActionFuncId` to 0, sets `gBattlescriptCurrInstr` to the to-be-invoked script, and sets `gBattleMainFunc` to a function dedicated to script execution. Script execution will thus begin on the next frame, and once the invoked script exits, we'll return to the previous latent process.
+  
+  If `gCurrentActionFuncId` is set to `B_ACTION_TRY_FINISH` or `B_ACTION_FINISHED` while executing the top-level script (i.e. while not executing a nested script call), then script execution will halt immediately, and we'll pop the callback stack to return to the latent process we interrupted. Otherwise, we will execute one battle script command per frame, but only on frames where battle controllers are neither executing nor pending synchronization.
+
+* **`BattleScriptPushCursorAndCallback`: Call a script from a latent engine process.** Suitable for use by the battle engine during code that may be called by an already-running script.
+  
+  Pushes the current script instruction pointer, and the current latent process (`gBattleMainFunc`), onto the script stack; sets `gCurrentActionFuncId` to 0; sets `gBattlescriptCurrInstr` to the to-be-invoked script; and sets `gBattleMainFunc` to a function dedicated to script execution. Script execution will thus begin on the next frame, and once the invoked script exits, we'll return to the previous script (if there was one) and latent process.
+  
+  We will execute one battle script command per frame, but only on frames where battle controllers are neither executing nor pending synchronization.
+
+* **`BattleScriptPushCursor`: Call a script by hand. (You need to update the instruction pointer yourself.)** Typically used within battle script commands, to call a script. They'll call this function and then overwrite `gBattlescriptCurrInstr` with the to-be-invoked script. This usage has essentially the same behavior as `BattleScriptPushCursorAndCallback`, except that we don't push or pop `gBattleMainFunc`, since there's no need to do so.
+
+* **`BattleScriptPop`: Return from a called script.** Pops `gBattlescriptCurrInstr` from the script instruction pointer stack.
+
+The script commands are:
+
+* **`return`:** Calls `BattleScriptPop()`.
+* **`call <pointer>`:** Calls `BattleScriptPushCursor()`, and then sets `gBattlescriptCurrInstr` to the pointer operand.
+* **`end`:** Updates Battle Arena skill points for the active battler. Clears move results, and sets `gCurrentActionFuncId` to `B_ACTION_TRY_FINISH`.
+* **`end2`:** Sets `gCurrentActionFuncId` to `B_ACTION_TRY_FINISH`.
+* **`end3`:** Calls `BattleScriptPop()`, and then manually executes the code that `BattleScriptExecute` would execute were `gCurrentActionFuncId` set to the "try finish" or "finished" values. Functionally, then, this is a "return and exit" command.
