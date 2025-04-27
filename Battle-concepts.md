@@ -37,9 +37,16 @@ Scripts, which run during battle. These use a completely separate bytecode from 
 
 Generally, the battle engine can execute one script at a time, and script execution will pause all other tasks that the battle engine might perform internally. The engine will run at most one script command per frame, though on frames in which any [battle controllers][link-battle-controller] are active or pending synchronization, no script commands will run.
 
+### End-of-battle script
+At the end of a [turn][link-turn], the battle engine will check if the battle's [outcome][#Outcome] has been set. If no outcome is set, then the engine will run `HandleEndTurn_ContinueBattle`; but if an outcome has been set, then the engine will pick one of the other functions in `sEndTurnFuncsTable`, and run one of those.
+
+Most of these functions set `gBattlescriptCurrInstr` to a battle script, and then fall through to `HandleEndTurn_FinishBattle`, which will manually execute the current script (whatever that may be) until `gCurrentActionFuncId` is set to either `B_ACTION_TRY_FINISH` or `B_ACTION_FINISHED`. (That will happen when the script runs the `end`, `end2`, or `finishaction` commands.) Scripts executed through these means, then, are <dfn>end-of-battle scripts</dfn>.
+
+Several battle outcomes, however, list `HandleEndTurn_FinishBattle` as their handlers: `B_OUTCOME_PLAYER_TELEPORTED`, `B_OUTCOME_CAUGHT`, `B_OUTCOME_NO_SAFARI_BALLS`, `B_OUTCOME_FORFEITED`, and `B_OUTCOME_MON_TELEPORTED`. How do these outcomes set up the script to run? Well, they *don't*. Rather, it's assumed that a battle script *will have run* at some point, and that that script will have concluded with `end`, `end2`, `finishaction`, or `finishturn`, any of which would set `gCurrentActionFuncId` to a value that will end script execution. (Indeed, these battle outcomes can only be set by a script in the first place.) Therefore, the script instruction pointer will still be at that command, and so when `HandleEndTurn_FinishBattle` goes to execute a script, that last command is what it'll execute.
+
 ### Selection script
 
-Typically, the battle engine will ask a [battler][#Battler]'s [controller][link-battle-controller] what [action][#Action] the battler should perform. The engine will gather this information from all controllers, and then carry out these actions as part of the current [turn][#Turn]. Some action selections, however, will instead lead to the battle engine executing a script for the given battler. These special scripts are called <dfn>selection scripts</dfn>.
+Typically, the battle engine will ask a [battler][#Battler]'s [controller][link-battle-controller] what [action][link-action] the battler should perform. The engine will gather this information from all controllers, and then carry out these actions as part of the current [turn][link-turn]. Some action selections, however, will instead lead to the battle engine executing a script for the given battler. These special scripts are called <dfn>selection scripts</dfn>.
 
 Selection scripts and their opcodes are executed directly by `HandleTurnActionSelectionState`, the function that coordinates gathering all controllers' action choices. These scripts are an exception to some of the usual rules for battle script execution:
 
