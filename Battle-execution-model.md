@@ -73,4 +73,5 @@ The script commands are:
 | `end` | a move has been used | Updates Battle Arena skill points for the active battler. Clears move results, and sets `gCurrentActionFuncId` to `B_ACTION_TRY_FINISH`. |
 | `end2` | | Sets `gCurrentActionFuncId` to `B_ACTION_TRY_FINISH`. |
 | `end3` | | Calls `BattleScriptPop()`, and then manually executes the code that `BattleScriptExecute` would execute were `gCurrentActionFuncId` set to the "try finish" or "finished" values. Functionally, then, this is a "return and exit" command. |
+| `finishaction` | | Sets `gCurrentActionFuncId` to `B_ACTION_FINISHED`. Used by `BattleScript_ShakeBallThrow` and `BattleScript_SuccessForceOut`, each being queued to execute by different script commands. |
 | `endselectionscript` | selection scripts only | Sets `gBattleStruct->selectionScriptFinished[gBattlerAttacker]` to `TRUE`. |
