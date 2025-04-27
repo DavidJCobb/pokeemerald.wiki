@@ -53,6 +53,7 @@ The battle script engine uses two stacks: one for script instruction pointers, a
 | `BattleScriptPushCursor(); gBattlescriptCurrInstr = pScript;` | `return` | No | Yes | Suspend the current script, and call a nested script. Use to call scripts from within a script command. |
 | script: `call pScript` | `return` | No | Yes | Suspend the current script, and call a nested script. Use to call scripts from within a script. |
 | Selection scripts | `endselectionscript` | Sorta | No | `HandleTurnActionSelectionState` may react to a [battle controller][link-battle-controller]'s [action][link-action] choice by forcing the controller to run a script. In these scenarios, `HandleTurnActionSelectionState` executes the script opcodes directly. Notably, it allows script opcodes to execute when battle controllers other than the target are active. |
+| End-turn handler scripts | `end2` | Sorta | No | If `gBattleOutcome` is non-zero at the end of a turn, then an end-turn handler other than `HandleEndTurn_Continue` will run. All of these handlers set `gBattlescriptCurrInstr` and then fall into `HandleEndTurn_FinishBattle`, which executes the script until `gCurrentActionFuncId` becomes either `B_ACTION_TRY_FINISH` or `B_ACTION_FINISHED`. |
 
 Those functions, in specific, are:
 
@@ -72,4 +73,4 @@ The script commands are:
 | `end` | a move has been used | Updates Battle Arena skill points for the active battler. Clears move results, and sets `gCurrentActionFuncId` to `B_ACTION_TRY_FINISH`. |
 | `end2` | | Sets `gCurrentActionFuncId` to `B_ACTION_TRY_FINISH`. |
 | `end3` | | Calls `BattleScriptPop()`, and then manually executes the code that `BattleScriptExecute` would execute were `gCurrentActionFuncId` set to the "try finish" or "finished" values. Functionally, then, this is a "return and exit" command. |
-| `endselectionscript` | | Sets `gBattleStruct->selectionScriptFinished[gBattlerAttacker]` to `TRUE`. |
+| `endselectionscript` | selection scripts only | Sets `gBattleStruct->selectionScriptFinished[gBattlerAttacker]` to `TRUE`. |
