@@ -1,6 +1,7 @@
 [link-action]: #Action
 [link-battle-controller]: https://github.com/pret/pokeemerald/wiki/Battle-Controllers
 [link-battler]: #Battler
+[link-latent]: https://github.com/pret/pokeemerald/wiki/Latent-Functions
 [link-position]: #Position
 [link-script]: #Battle%20script
 [link-turn]: #Turn
@@ -51,8 +52,20 @@ Typically, the battle engine will ask a [battler][link-battler]'s [controller][l
 Selection scripts and their opcodes are executed directly by `HandleTurnActionSelectionState`, the function that coordinates gathering all controllers' action choices. These scripts are an exception to some of the usual rules for battle script execution:
 
 * If multiple battlers are running a selection script, their scripts will run side-by-side, still one opcode per frame.
-* A battler's current selection script can run opcodes even if other battlers' controllers are currently active, though still not if any controllers are pending synchronization.
+* A battler's current selection script can run opcodes even if other battlers' controllers are currently active, though still not if any controllers are pending synchronization. This means that within a selection script, any given battle script command is only safe to run if it *does not* modify `gActiveBattler` *and* if it meets any of the following criteria:
+  * The command never emits messages to battle controllers.
+  * The command only emits messages to `gActiveBattler` or `gBattlerAttacker`, which, during a selection script, will be the same battler.
+  * The command emits messages to the controller of a battler you specify, and you only specify `BS_ATTACKER`.
+  * The command waits for all controllers to become idle before it actually does anything. (Many, but not all, commands that emit messages do this.)
 * The `call` script command, and any script commands that implicitly `call` scripts, is unsafe to use. The script engine maintains only one call stack, so if multiple selection scripts end up executing concurrently, any which `call` or `return` will mangle that global call stack.
+
+### Battle script commands
+
+Each battle script is a sequence of battle script commands, which, generally, are run one after another. Battle script commands will read arguments (if they accept any) from just ahead of the script instruction pointer, and then advance the instruction pointer when they're done.
+
+Some battle script commands are [latent][link-latent]: they may need to run over the course of multiple frames, so they'll only advance the instruction pointer when they're done. Since latent functions have to store their state elsewhere, these script commands will generally store their state in places like `gBattleStruct` and `gBattleScripting`.
+
+Some battle script commands send messages to a [battle controller][link-battle-controllers].
 
 ## Battler
 
