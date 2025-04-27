@@ -48,12 +48,12 @@ The battle script engine uses two stacks: one for script instruction pointers, a
 
 | Start execution | Exit script command | Suspends engine | Suspends script | Description |
 | :- | :- | :-: | :-: | :- |
-| `BattleScriptExecute(pScript)` | `end` or `end2` | Yes | No | Suspend the current latent process, and go to a top-level script. Unsuitable for use by any code that might run on behalf of an already-running script. |
+| `BattleScriptExecute(pScript)` | `end`/`end2`/`finishaction`/`finishturn` | Yes | No | Suspend the current latent process, and go to a top-level script. Unsuitable for use by any code that might run on behalf of an already-running script. |
 | `BattleScriptPushCursorAndCallback(pScript)` | `end3` | Yes | Yes | Suspend the current latent process and script, and call a nested script. Use to call scripts from within a native-code latent process that may be running on behalf of a script. For example, `AbilityBattleEffects` can be called by the battle engine or by battle script commands, so it uses this method to invoke scripts. |
 | `BattleScriptPushCursor(); gBattlescriptCurrInstr = pScript;` | `return` | No | Yes | Suspend the current script, and call a nested script. Use to call scripts from within a script command. |
 | script: `call pScript` | `return` | No | Yes | Suspend the current script, and call a nested script. Use to call scripts from within a script. |
 | Selection scripts | `endselectionscript` | Sorta | No | `HandleTurnActionSelectionState` may react to a [battle controller][link-battle-controller]'s [action][link-action] choice by forcing the controller to run a script. In these scenarios, `HandleTurnActionSelectionState` executes the script opcodes directly. Notably, it allows script opcodes to execute when battle controllers other than the target are active. |
-| End-turn handler scripts | `end2` | Sorta | No | If `gBattleOutcome` is non-zero at the end of a turn, then an end-turn handler other than `HandleEndTurn_Continue` will run. All of these handlers set `gBattlescriptCurrInstr` and then fall into `HandleEndTurn_FinishBattle`, which executes the script until `gCurrentActionFuncId` becomes either `B_ACTION_TRY_FINISH` or `B_ACTION_FINISHED`. |
+| End-of-battle scripts | `end2` | Sorta | No | If `gBattleOutcome` is non-zero at the end of a turn, then an end-turn handler other than `HandleEndTurn_Continue` will run. All of these handlers set `gBattlescriptCurrInstr` and then fall into `HandleEndTurn_FinishBattle`, which executes the script until `gCurrentActionFuncId` becomes either `B_ACTION_TRY_FINISH` or `B_ACTION_FINISHED`. |
 
 Those functions, in specific, are:
 
@@ -74,4 +74,5 @@ The script commands are:
 | `end2` | | Sets `gCurrentActionFuncId` to `B_ACTION_TRY_FINISH`. |
 | `end3` | | Calls `BattleScriptPop()`, and then manually executes the code that `BattleScriptExecute` would execute were `gCurrentActionFuncId` set to the "try finish" or "finished" values. Functionally, then, this is a "return and exit" command. |
 | `finishaction` | | Sets `gCurrentActionFuncId` to `B_ACTION_FINISHED`. Used by `BattleScript_ShakeBallThrow` and `BattleScript_SuccessForceOut`, each being queued to execute by different script commands. |
+| `finishturn` | | Sets `gCurrentActionFuncId` to `B_ACTION_FINISHED`, and then forcibly ends the current turn, skipping any remaining actions. Used by `BattleScript_SuccessBallThrow`, `BattleScript_WallyBallThrow`, and `BattleScript_RunByUsingItem`. |
 | `endselectionscript` | selection scripts only | Sets `gBattleStruct->selectionScriptFinished[gBattlerAttacker]` to `TRUE`. |
