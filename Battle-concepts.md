@@ -11,6 +11,8 @@
 ## Action
 A decision to be made by a [battler][link-battler], such as "use a move" or "run." [Battle controllers][link-battle-controller] submit actions (and, when necessary, the details of those actions) to the battle engine, and the battle engine then executes those actions as appropriate. Each battler can take one action per [turn][link-turn].
 
+Some actions require parameters; for example, the action to use an item requires an item type to use. Within `HandleTurnActionSelectionState`, the function which manages the execution flow for performing actions, refers to these as "action cases:" using an item is an action, and Full Heal is an action case; using a move is an action, and using Hyper Beam is an action case.
+
 ## Attack canceller
 Broadly, a group of situations that can cancel an attack, override its effect, or display supplemental messages prior to the effect of a move. Cancellers are defined and processed in `AtkCanceller_UnableToUseMove`, which is called by the `attackcanceler` [script command][link-script]. (This command is invoked at the start of basically every move script.) Each canceller is latent code and may run for an arbitrary number of frames (i.e. to display messages to the player).
 
@@ -66,6 +68,15 @@ Each battle script is a sequence of battle script commands, which, generally, ar
 Some battle script commands are [latent][link-latent]: they may need to run over the course of multiple frames, so they'll only advance the instruction pointer when they're done. Since latent functions have to store their state elsewhere, these script commands will generally store their state in places like `gBattleStruct` and `gBattleScripting`.
 
 Some battle script commands send messages to a [battle controller][link-battle-controllers].
+
+## Battle TV
+Some in-game TV programs will go on the air depending on the player's actions during a match. These programs all rely on three hooks:
+
+* `BattleTv_SetDataBasedOnString(u16 stringId)` is called whenever a battle message is displayed. It's called by the battle controllers when they respond to the `CONTROLLER_PRINTSTRING` message.
+* `BattleTv_SetDataBasedOnMove(u16 move, u16 weatherFlags, struct DisableStruct*)` is called when any move animation plays. It's called by the battle controllers when they respond to the `CONTROLLER_MOVEANIMATION` message.
+* `BattleTv_SetDataBasedOnAnimation(u8 animationId)` is called when any battle animation plays. It's called by the battle controllers when they respond to the `CONTROLLER_BATTLEANIMATION` message.
+
+These hooks do not, on their own, provide all of the information that the Battle TV needs. For example, the Battle Seminar show may go on the air if the player uses a not-very-effective move; this relies on the `CONTROLLER_PRINTSTRING` hook, but has no clean way to know what move the player used. To that end, it relies on global state: `gBattleMons[gBattlerAttacker].moves[gMoveSelectionCursor[gBattlerAttacker]]`.
 
 ## Battler
 
