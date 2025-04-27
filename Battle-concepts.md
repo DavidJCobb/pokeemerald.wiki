@@ -33,7 +33,19 @@ Broadly, a group of situations that can cancel an attack, override its effect, o
 A predefined UI string intended for use within the battle engine. These use special placeholder codes that are only meaningful within battles. Each such string has a unique ID, which can be referenced within [battle scripts][link-script] and sent to [battle controllers][link-battle-controller].
 
 ## Battle script
-Scripts, which run during battle. These use a completely separate bytecode from the "event scripts" used on the overworld, and have different execution semantics.
+Scripts, which run during battle. These use a completely separate bytecode from the "event scripts" used on the overworld, and have different functionality.
+
+Generally, the battle engine can execute one script at a time, and script execution will pause all other tasks that the battle engine might perform internally. The engine will run at most one script command per frame, though on frames in which any [battle controllers][link-battle-controller] are active or pending synchronization, no script commands will run.
+
+### Selection script
+
+Typically, the battle engine will ask a [battler][#Battler]'s [controller][link-battle-controller] what [action][#Action] the battler should perform. The engine will gather this information from all controllers, and then carry out these actions as part of the current [turn][#Turn]. Some action selections, however, will instead lead to the battle engine executing a script for the given battler. These special scripts are called <dfn>selection scripts</dfn>.
+
+Selection scripts and their opcodes are executed directly by `HandleTurnActionSelectionState`, the function that coordinates gathering all controllers' action choices. These scripts are an exception to some of the usual rules for battle script execution:
+
+* If multiple battlers are running a selection script, their scripts will run side-by-side, still one opcode per frame.
+* A battler's current selection script can run opcodes even if other battlers' controllers are currently active, though still not if any controllers are pending synchronization.
+* The `call` script command, and any script commands that implicitly `call` scripts, is unsafe to use. The script engine maintains only one call stack, so if multiple selection scripts end up executing concurrently, any which `call` or `return` will mangle that global call stack.
 
 ## Battler
 
