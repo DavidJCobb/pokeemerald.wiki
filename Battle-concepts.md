@@ -1,0 +1,117 @@
+[link-action]: #Action
+[link-battle-controller]: https://github.com/pret/pokeemerald/wiki/Battle-Controllers
+[link-battler]: #Battler
+[link-position]: #Position
+[link-script]: #Battle%20script
+[link-turn]: #Turn
+
+# Glossary
+
+## Action
+A decision to be made by a [battler][link-battler], such as "use a move" or "run." [Battle controllers][link-battle-controller] submit actions (and, when necessary, the details of those actions) to the battle engine, and the battle engine then executes those actions as appropriate. Each battler can take one action per [turn][link-turn].
+
+## Attack canceller
+Broadly, a group of situations that can cancel an attack, override its effect, or display supplemental messages prior to the effect of a move. Cancellers are defined and processed in `AtkCanceller_UnableToUseMove`, which is called by the `attackcanceler` [script command][link-script]. (This command is invoked at the start of basically every move script.) Each canceller is latent code and may run for an arbitrary number of frames (i.e. to display messages to the player).
+
+| Name | Description |
+| :- | :- |
+| `CANCELLER_ASLEEP` | Checks if the user is asleep, and whether they should spontaneously wake up. If they should wake up, then the canceller queues a script to wake them up, and then waits to re-run; otherwise, the canceller cancels the user's action. |
+| `CANCELLER_FROZEN` | Checks if the user is frozen. |
+| `CANCELLER_TRUANT` | Checks if the user is blocked by Truant. |
+| `CANCELLER_RECHARGE` | Checks if the user needs to recharge (`STATUS2_RECHARGE`) after using moves like Hyper Beam. |
+| `CANCELLER_FLINCH` | Checks if the user is flinching (`STATUS2_FLINCHED`). |
+| `CANCELLER_DISABLED` | Checks if the user's chosen move is blocked by Disable. This case would arise if the Pokemon is hit with Disable *after* it chose the disabled move. |
+| `CANCELLER_TAUNTED` | Checks if the user is affected by Taunt. |
+| `CANCELLER_IMPRISONED` | Checks if the user is affected by Imprison. |
+| `CANCELLER_CONFUSED` | Handles confusion, either snapping the user out of confusion, or cancelling their action by having them injure themselves. |
+| `CANCELLER_PARALYSED` | Checks if the user is unable to move due to paralysis. |
+| `CANCELLER_IN_LOVE` | Checks if the user is immobilized by love (i.e. Attract). |
+| `CANCELLER_BIDE` | If the user has used Bide and is still storing energy, then their attack is cancelled. If the user has used Bide and is now due to attack, then their chosen action is overridden with the Bide attack (or with a failure message, if they never took any damage while storing energy). |
+| `CANCELLER_THAW` | Handles the user being thawed out, if they're frozen and use a move that thaws. |
+
+## Battle message
+A predefined UI string intended for use within the battle engine. These use special placeholder codes that are only meaningful within battles. Each such string has a unique ID, which can be referenced within [battle scripts][link-script] and sent to [battle controllers][link-battle-controller].
+
+## Battle script
+Scripts, which run during battle. These use a completely separate bytecode from the "event scripts" used on the overworld, and have different execution semantics.
+
+## Battler
+
+A participant in the battle; a Pokemon currently on the battlefield. There are up to four battlers.
+
+Battlers have a large amount of state, scattered across several globals. The more notable pieces of state include:
+
+| Global | Purpose |
+| :- | :- |
+| `gBattleMons[n]` | The battler's stats and most of their status conditions. |
+| `gStatuses3[n]` | The status-3 flags and state for this battler. Status-1 and status-2 are stored in `gBattleMons`. |
+| `gBattlerPartyIndexes[n]` | Tracks the battler's index within its containing party. |
+| `gBattlerPositions[n]` | Tracks the battler's [position][link-battle-position] on the battlefield. During singleplayer battles, the position will always be the same value as the battler's index number, but during multiplayer battles, the two will differ, since battlefield sides are defined relative to the local player. |
+| `gDisableStructs[n]` | States per battler, scoped to the battler's presence on the field. (Its contents are similar to those of `gWishFutureKnock`, but `gWishFutureKnock` is used for state that persists even if the battler faints or switches out.) |
+| `gProtectStructs[n]` | States per battler, scoped to a single [turn][link-turn]. |
+| `gSpecialStatuses[n]` | States per battler, scoped to a single [action][link-action]. See [here](#scoped%20to%20a%20single%20action) for details. |
+
+## Outcome
+The result of a battle. This is stored in `gBattleOutcome`, and its value is one of the `B_OUTCOME_...` constants. The outcome can be queried by code that runs after a battle, and is also checked by the battle cleanup code. For example, the player's Pokemon can only evolve from level-ups if the outcome is `B_OUTCOME_WON`.
+
+## Position
+<a name="side"></a><as name="flank"></a>
+
+A position on the battlefield, described as the combination of a side and a flank. This is a two-bit value, where the least-significant bit (1) is the side and the most-significant bit (2) is the flank.
+
+* **Side:** Player/Opponent
+  
+  Battlefield sides are relative to the local player, so in multiplayer, players will regard the same battler as being on different sides. `B_POSITION_PLAYER_LEFT` is always the position of the local player's left-flank Pokemon, no matter what ID that battler would have.
+  
+  Battlefield sides can have "side statuses," tracked in `gSideStatuses`. This tracks things like Mist, Reflect, and Spikes.
+
+* **Flank:** Left/Right
+  
+  Flanks are relative to each side. The local player's left-flank Pokemon is displayed on the left half of the screen. The opponent's left-flank Pokemon will be displayed on the *right* half of that player's screen, because the player is viewing them from the front; were they viewing that opponent from behind, it'd be on the left half of the screen. (This, of course, makes flanks absolute for each linked GBA: each regards the same Pokemon as being on the left flank versus the right flank.)
+
+## Turn
+
+The period of time in which all battlers perform their actions.
+
+
+# Details
+
+## scoped to a single action
+
+Some state is only tracked for the duration of a single action.
+
+Here's an example of how this may be useful. Some move effects, like Memento, are capable of lowering multiple stats. However, if a battle script command attempts to lower both Attack and Special Attack, there are five possible outcomes:
+
+* Both stats are successfully lowered
+* Attack is already at its lowest, so only Special Attack is lowered
+* Special Attack is already at its lowest, so only Attack is lowered
+* Both stats are already at their lowest, so neither is lowered
+* The target is protected from stat-lowering effects by Mist or by their ability
+
+If we look at the [battle script][link-script] for Memento, we first see this:
+
+```asm
+	setbyte sSTAT_ANIM_PLAYED, FALSE
+	playstatchangeanimation BS_TARGET, BIT_ATK | BIT_SPATK, STAT_CHANGE_NEGATIVE | STAT_CHANGE_BY_TWO | STAT_CHANGE_MULTIPLE_STATS
+	playstatchangeanimation BS_TARGET, BIT_ATK, STAT_CHANGE_NEGATIVE | STAT_CHANGE_BY_TWO
+	setstatchanger STAT_ATK, 2, TRUE
+	statbuffchange STAT_CHANGE_ALLOW_PTR, BattleScript_EffectMementoTrySpAtk
+@ Greater than B_MSG_DEFENDER_STAT_FELL is checking if the stat cannot decrease
+	jumpifbyte CMP_GREATER_THAN, cMULTISTRING_CHOOSER, B_MSG_DEFENDER_STAT_FELL, BattleScript_EffectMementoTrySpAtk
+	printfromtable gStatDownStringIds
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_EffectMementoTrySpAtk:
+	playstatchangeanimation BS_TARGET, BIT_SPATK, STAT_CHANGE_NEGATIVE | STAT_CHANGE_BY_TWO
+	setstatchanger STAT_SPATK, 2, TRUE
+	statbuffchange STAT_CHANGE_ALLOW_PTR, BattleScript_EffectMementoTryFaint
+@ Greater than B_MSG_DEFENDER_STAT_FELL is checking if the stat cannot decrease
+	jumpifbyte CMP_GREATER_THAN, cMULTISTRING_CHOOSER, B_MSG_DEFENDER_STAT_FELL, BattleScript_EffectMementoTryFaint
+	printfromtable gStatDownStringIds
+	waitmessage B_WAIT_TIME_LONG
+```
+
+The `sSTAT_ANIM_PLAYED` value is a run-once flag for the `playstatchangeanimation` command. We first try playing an animation for lowering both stats; if this animation succeeds, then that run-once flag will be set, and the next `playstatchangeanimation` command won't do anything. However, if we can't play an animation for both stats, then we try playing an animation for Attack only. Next, we queue (`setstatchanger`) and apply (`statbuffchange`) a stat change for Attack only. If the change fails, we jump ahead to code that tries to lower Special Attack, whereas if it succeeds, we display a message and then fall through to the code that lowers Special Attack.
+
+This code structure handles our first four cases: lowering both stats, lowering only one stat, or failing to lower either stat because both are at their lowest. But how do we handle the case of the target being protected from stat-lowering effects?
+
+If we look at the source code for the `statbuffchange` command, we'll see that it relies on a helper function: `ChangeStatBuffs`. That function uses `gSpecialStatuses[gActiveBattler].statLowered` as a run-once flag, to call the appropriate battle script that displays a message saying that the target's stats are protected. The run-once flag here ensures that if this battle script runs `statbuffchange` twice (because both of the target's stats *can* be lowered), we don't display "GASTLY is protected by MIST!" twice. This flag will be cleared at the end of the current action, i.e. when Memento has fully run its course. If, hypothetically, *both* sides of the battlefield are protected by Mist, and *both* combatants use stat-lowering effects, then each will see exactly one error message. If this is a Double Battle, and all four battlers use stat-lowering effects, then each battler will see exactly one error message.
