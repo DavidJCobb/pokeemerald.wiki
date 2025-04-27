@@ -1,5 +1,7 @@
 [link-action]: ./Battle%20concepts.md#Action
 [link-battle-controller]: https://github.com/pret/pokeemerald/wiki/Battle-Controllers
+[link-end-of-battle-scripts]: ./Battle%20concepts.md#End-of-battle%20script
+[link-selection-scripts]: ./Battle%20concepts.md#Selection%20script
 
 One way to think of battles is as a series of communications between the core battle engine, and the battle controllers that direct each battler, with "commands" exchanged between them. (These are more properly understood as "messages," since they're sent in both directions but the engine is always in charge, but PRET already uses "battle messages" to refer to predefined UI strings.) Controllers become active whenever a command has been sent to them; controllers may optionally reply with at most one command; and controllers will deactivate themselves when they're finished dealing with the command they've received, at which point their response (if they sent one) will be read by the engine.
 
@@ -52,8 +54,8 @@ The battle script engine uses two stacks: one for script instruction pointers, a
 | `BattleScriptPushCursorAndCallback(pScript)` | `end3` | Yes | Yes | Suspend the current latent process and script, and call a nested script. Use to call scripts from within a native-code latent process that may be running on behalf of a script. For example, `AbilityBattleEffects` can be called by the battle engine or by battle script commands, so it uses this method to invoke scripts. |
 | `BattleScriptPushCursor(); gBattlescriptCurrInstr = pScript;` | `return` | No | Yes | Suspend the current script, and call a nested script. Use to call scripts from within a script command. |
 | script: `call pScript` | `return` | No | Yes | Suspend the current script, and call a nested script. Use to call scripts from within a script. |
-| Selection scripts | `endselectionscript` | Sorta | No | `HandleTurnActionSelectionState` may react to a [battle controller][link-battle-controller]'s [action][link-action] choice by forcing the controller to run a script. In these scenarios, `HandleTurnActionSelectionState` executes the script opcodes directly. Notably, it allows script opcodes to execute when battle controllers other than the target are active. |
-| End-of-battle scripts | `end2` | Sorta | No | If `gBattleOutcome` is non-zero at the end of a turn, then an end-turn handler other than `HandleEndTurn_Continue` will run. All of these handlers set `gBattlescriptCurrInstr` and then fall into `HandleEndTurn_FinishBattle`, which executes the script until `gCurrentActionFuncId` becomes either `B_ACTION_TRY_FINISH` or `B_ACTION_FINISHED`. |
+| [Selection scripts][link-selection-scripts] | `endselectionscript` | Sorta | No | `HandleTurnActionSelectionState` may react to a [battle controller][link-battle-controller]'s [action][link-action] choice by forcing the controller to run a script. In these scenarios, `HandleTurnActionSelectionState` executes the script opcodes directly. Notably, it allows script opcodes to execute when battle controllers other than the target are active. |
+| [End-of-battle scripts][link-end-of-battle-scripts] | `end`/`end2`/`finishaction`/`finishturn` | Sorta | No | If `gBattleOutcome` is non-zero at the end of a turn, then an end-turn handler other than `HandleEndTurn_Continue` will run. All of these handlers set `gBattlescriptCurrInstr` and then fall into `HandleEndTurn_FinishBattle`, which executes the script until `gCurrentActionFuncId` becomes either `B_ACTION_TRY_FINISH` or `B_ACTION_FINISHED`. |
 
 Those functions, in specific, are:
 
