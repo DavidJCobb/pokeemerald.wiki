@@ -19,8 +19,8 @@
 
 Sprite palette IDs for the overworld are defined in `event_object_movement.h`. All object event graphics are defined (in `/src/data/object_events/object_event_graphics_info.h`) as using the constants below, specified in the `ObjectEventGraphicsInfo::paletteSlot` field. They also specify matching "palette tag" constants in `ObjectEventGraphicsInfo::paletteTag`.
 
-| OBJ Pal # | Description |
-| -: | :- |
+| OBJ Pal # | Brief description |
+| -: | :- | :- |
 | 0 | `PALSLOT_PLAYER` |
 | 1 | `PALSLOT_PLAYER_REFLECTION` |
 | 2 | `PALSLOT_NPC_1` |
@@ -37,6 +37,13 @@ Sprite palette IDs for the overworld are defined in `event_object_movement.h`. A
 | 13 | Variable (field effects, UI, etc.). |
 | 14 | Variable (field effects, UI, etc.). |
 | 15 | Variable (field effects, UI, etc.). |
+
+The "variable" palettes' uses include:
+
+* Disturbed ash when running through tall grass in ashfall
+* Footprints in sand and shallow water
+* Pokemon sprites when using a field move
+* Weather particle effects
 
 The "player" and "special" palette slots will load palettes dynamically. All normal overworlds share a small set of common palettes, e.g. `gObjectEventPal_Npc1`, which are kept loaded at all times while in the overworld. These palettes are referenced in a list, `sObjectEventSpritePalettes`, which is loaded and managed via functions like:
 
