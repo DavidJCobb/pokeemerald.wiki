@@ -41,6 +41,7 @@ Sprite palette IDs for the overworld are defined in `event_object_movement.h`. A
 The "variable" palettes' uses include:
 
 * Disturbed ash when running through tall grass in ashfall
+* Disturbed bubbles when moving through seaweed underwater
 * Footprints in sand and shallow water
 * Pokemon sprites when using a field move
 * Weather particle effects
