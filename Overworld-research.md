@@ -5,6 +5,93 @@
 [link-enum-player-avatar-flag]: #PLAYER_AVATAR_FLAG_
 [link-enum-player-avatar-state]: #PLAYER_AVATAR_STATE_
 
+# Research
+
+## VRAM
+### Palettes
+| BG Pal. # | Count | Description |
+| -: | -: | :- |
+| 0 | 6 | Primary map tile palette. Count is determined by `NUM_PALS_IN_PRIMARY`. |
+| 6 | 6 | Secondary map tile palette. First ID and count are determined by `NUM_PALS_IN_PRIMARY` and `NUM_PALS_TOTAL`. |
+| 13 | 1 | Unused? |
+| 14 | 1 | Menu window contents (`STD_WINDOW_PALETTE_NUM` in `menu.c`; `BuyMenuInitWindows` in `shop.c`) |
+| 15 | 1 | Dialog window contents (`DLG_WINDOW_PALETTE_NUM` in `menu.c`) |
+
+Sprite palette IDs for the overworld are defined in `event_object_movement.h`. All object event graphics are defined (in `/src/data/object_events/object_event_graphics_info.h`) as using the constants below, specified in the `ObjectEventGraphicsInfo::paletteSlot` field. They also specify matching "palette tag" constants in `ObjectEventGraphicsInfo::paletteTag`.
+
+| OBJ Pal # | Description |
+| -: | :- |
+| 0 | `PALSLOT_PLAYER` |
+| 1 | `PALSLOT_PLAYER_REFLECTION` |
+| 2 | `PALSLOT_NPC_1` |
+| 3 | `PALSLOT_NPC_2` |
+| 4 | `PALSLOT_NPC_3` |
+| 5 | `PALSLOT_NPC_4` |
+| 6 | `PALSLOT_NPC_1_REFLECTION` |
+| 7 | `PALSLOT_NPC_2_REFLECTION` |
+| 8 | `PALSLOT_NPC_3_REFLECTION` |
+| 9 | `PALSLOT_NPC_4_REFLECTION` |
+| 10 | `PALSLOT_NPC_SPECIAL` |
+| 11 | `PALSLOT_NPC_SPECIAL_REFLECTION` |
+| 12 | Variable (field effects, UI, etc.). |
+| 13 | Variable (field effects, UI, etc.). |
+| 14 | Variable (field effects, UI, etc.). |
+| 15 | Variable (field effects, UI, etc.). |
+
+The "player" and "special" palette slots will load palettes dynamically. All normal overworlds share a small set of common palettes, e.g. `gObjectEventPal_Npc1`, which are kept loaded at all times while in the overworld. These palettes are referenced in a list, `sObjectEventSpritePalettes`, which is loaded and managed via functions like:
+
+* `void LoadObjectEventPalette(u16 paletteTag)`
+* `void PatchObjectPalette(u16 paletteTag, u8 paletteSlot)`
+* `u8 FindObjectEventPaletteIndexByTag(u16 tag)`
+
+### Backgrounds
+| Layer | Purpose |
+| :- | :- |
+| 0 | UI |
+| 1 | Map tiles, in front of characters |
+| 2 | Map tiles, ground, front |
+| 3 | Map tiles, ground, back |
+
+Tile IDs (overall):
+
+| Offset | Count | Purpose | Source |
+| -: | -: | :- | :- |
+| 0 | 512 | Primary tileset. Count is determined by `NUM_TILES_IN_PRIMARY`. | `fieldmap.h` and `fieldmap.c`; `LoadMapTilesetPalettes` and friends |
+| 512 | 512 | Secondary tileset. Count and offset is determined by `NUM_TILES_TOTAL` and `NUM_TILES_IN_PRIMARY`. | `fieldmap.h` and `fieldmap.c`; `LoadMapTilesetPalettes` and friends |
+| 1024 | 1 | BG0 layer transparent tile |
+| 1025 | 262 | Text windows A |
+| 1287 | 30 | Map name pop-up window |
+| 1317 | 219 | Text windows B |
+| 1535 | 1 | BG layer transparent tile |
+| 1536 | 14 | Dialog frame tiles | 1024 + `DLG_WINDOW_BASE_TILE_NUM` |
+| 1556 | 9 | Menu frame tiles (player's chosen style) | 1024 + `STD_WINDOW_BASE_TILE_NUM` |
+| 1565 | 32 | Map name pop-up tiles (graphics, not text) |
+| 1597 | ... | Unused?... |
+| 1792 | 256 | Tilemap data (all four tilemaps) |
+
+Tile IDs (dialogs):
+
+| | Purpose | First ID | Last ID | Count | Source |
+| :-: | :- | -: | -: | -: | :- |
+| **A** | PC menu windows | 1025 | 1154 | 130 |
+| **A** | Save window (details) | 1032 | 1143 | 112 |
+| | Map name pop-up window | 1287 | 1316 | 30 |
+| **B** | Yes/No dialog window | 1317 | 1336 | 20 |
+| **B** | Start menu window | 1337 | 1420 | 84 |
+| **B** | Unused? | 1421 | 1427 | 7 |
+| **B** | Dialog window | 1428 | 1534 | 107 |
+
+Several of these dialogs are mutually exclusive. In theory, you could adjust the tile IDs they use to shift them downward, thereby making room for more map tiles.
+
+
+# Possible engine improvements
+
+* Several mutually-exclusive field dialog windows use separate ranges of VRAM tile IDs. If these were to be overlapped, and all shifted nearer to the end of VRAM, then it'd become possible to expand the tilesets for overworld landscapes.
+* People have already made patches which allow for dynamic overworld palettes. Might be fun to try rolling my own. We'd need a system which remembers what palette tag has been loaded into what palette, given the first 13 OBJ palette slots; and then, we could use palette tags as unique IDs (which, uh, they are) to allow dynamically loading and unloading palettes.
+  * In particular, if we can skip loading reflection palettes on maps with no reflective surfaces, then we double the number of palettes that can be loaded simultaneously for those maps &mdash; caveat being palettes for objects that are allowed to move across maps, e.g. the player and any follower NPC or Pokemon.
+  * If we get extra strict about field effect and UI sprite palettes, and really track down how many non-object-event OBJ palettes are used, it may turn out that we have more than 13 slots to use at a time.
+
+
 # Enums
 
 ## `COLLISION_...`
