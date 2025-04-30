@@ -19,8 +19,8 @@
 
 Sprite palette IDs for the overworld are defined in `event_object_movement.h`. All object event graphics are defined (in `/src/data/object_events/object_event_graphics_info.h`) as using the constants below, specified in the `ObjectEventGraphicsInfo::paletteSlot` field. They also specify matching "palette tag" constants in `ObjectEventGraphicsInfo::paletteTag`.
 
-| OBJ Pal # | Brief description |
-| -: | :- | :- |
+| OBJ Pal # | Description |
+| -: | :- |
 | 0 | `PALSLOT_PLAYER` |
 | 1 | `PALSLOT_PLAYER_REFLECTION` |
 | 2 | `PALSLOT_NPC_1` |
