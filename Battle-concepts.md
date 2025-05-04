@@ -94,6 +94,13 @@ Battlers have a large amount of state, scattered across several globals. The mor
 | `gProtectStructs[n]` | States per battler, scoped to a single [turn][link-turn]. |
 | `gSpecialStatuses[n]` | States per battler, scoped to a single [action][link-action]. See [here](#scoped%20to%20a%20single%20action) for details. |
 
+## Move effect
+"Move effects" are non-damaging effects that a move can have on the user or the target, such as altering stats, inflicting a status condition, curing a status condition, stealing an item, or more. They're defined in the `MOVE_EFFECT_...` macros, and are functionally an enum with the high bits acting as flags.
+
+The typical flow for move effects is as follows: the move's battle script sets `gBattleCommunication[MOVE_EFFECT_BYTE]` to the desired effect (using the convenience `setmoveeffect` macro). Then, the battle scripts apply the effect via the (misleadingly named) `seteffectprimary` command, which applies and resets the current move effect. Some abilities (e.g. Effect Spore) work by setting the desired effect in native code and then invoking a script that runs `seteffectsecondary`, which applies (not sets) the current effect.
+
+"Primary" effects are those applied directly by a move, whether they be the move's sole function or something applied based on random chance. "Secondary" effects are literally just Effect Spore, Flame Body, Poison Point, and Static, and nothing else. Perhaps better terms for these would be "direct" and "contact" effects.
+
 ## Outcome
 The result of a battle. This is stored in `gBattleOutcome`, and its value is one of the `B_OUTCOME_...` constants. The outcome can be queried by code that runs after a battle, and is also checked by the battle cleanup code. For example, the player's Pokemon can only evolve from level-ups if the outcome is `B_OUTCOME_WON`.
 
