@@ -97,9 +97,75 @@ Battlers have a large amount of state, scattered across several globals. The mor
 ## Move effect
 "Move effects" are non-damaging effects that a move can have on the user or the target, such as altering stats, inflicting a status condition, curing a status condition, stealing an item, or more. They're defined in the `MOVE_EFFECT_...` macros, and are functionally an enum with the high bits acting as flags.
 
-The typical flow for move effects is as follows: the move's battle script sets `gBattleCommunication[MOVE_EFFECT_BYTE]` to the desired effect (using the convenience `setmoveeffect` macro). Then, the battle scripts apply the effect via the (misleadingly named) `seteffectprimary` command, which applies and resets the current move effect. Some abilities (e.g. Effect Spore) work by setting the desired effect in native code and then invoking a script that runs `seteffectsecondary`, which applies (not sets) the current effect.
+The typical flow for move effects is as follows: the move's battle script sets `gBattleCommunication[MOVE_EFFECT_BYTE]` to the desired effect (using the convenience `setmoveeffect` macro). Then, the battle scripts apply the effect via the (misleadingly named) `seteffectprimary` command, which applies and resets the current move effect. Some abilities (e.g. Effect Spore) work by setting the desired effect in native code and then invoking a script that runs `seteffectsecondary`, which applies (not sets) the current effect. Both "primary" and "secondary" effects are applied via an (also misleadingly named) internal helper function named `SetMoveEffect`.
 
-"Primary" effects are those applied directly by a move, whether they be the move's sole function or something applied based on random chance. "Secondary" effects are literally just Effect Spore, Flame Body, Poison Point, and Static, and nothing else. Perhaps better terms for these would be "direct" and "contact" effects.
+The sole difference between "primary" and "secondary" effects is that if a primary effect is blocked, a battle script is executed to display an appropriate message, whereas "secondary" effects are blocked silently.
+
+<details>
+<summary><b>Primary/secondary difference example</b></summary>
+
+Here's part of the implementation for move effects that apply the Poison status to their target:
+
+```c
+            // The "Immunity" ability was checked just before this excerpt.
+            
+            if ((IS_BATTLER_OF_TYPE(gEffectBattler, TYPE_POISON) || IS_BATTLER_OF_TYPE(gEffectBattler, TYPE_STEEL))
+                && (gHitMarker & HITMARKER_STATUS_ABILITY_EFFECT)
+                && (primary == TRUE || certain == MOVE_EFFECT_CERTAIN))
+            {
+                BattleScriptPush(gBattlescriptCurrInstr + 1);
+                gBattlescriptCurrInstr = BattleScript_PSNPrevention;
+
+                gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_STATUS_HAD_NO_EFFECT;
+                RESET_RETURN
+            }
+            if (IS_BATTLER_OF_TYPE(gEffectBattler, TYPE_POISON))
+                break;
+            if (IS_BATTLER_OF_TYPE(gEffectBattler, TYPE_STEEL))
+                break;
+            if (gBattleMons[gEffectBattler].status1)
+                break;
+            if (gBattleMons[gEffectBattler].ability == ABILITY_IMMUNITY)
+                break;
+
+            statusChanged = TRUE;
+            break;
+```
+
+Poison- and Steel-type Pokemon can't be poisoned. If a Poison- or Steel-type Pokemon avoids being poisoned by a Pokemon's ability, and the poisoning is a primary effect, then we want to display a message. Otherwise, we just want the poisoning to be blocked silently. Abilities like Poison Point act as secondary effects, so they wouldn't show a message; but abilities like Synchronize may potentially try to poison as a primary effect, so they might show a message. We only display a message for abilities because in the vanilla game, all moves that apply poisoning as a primary effect are Poison-type, so "It doesn't affect STEELIX" would already display for that reason.
+
+You can see that some of the checks are duplicated in the code above. We can refactor the code to avoid duplicated checks:
+
+```c
+            if ((IS_BATTLER_OF_TYPE(gEffectBattler, TYPE_POISON) || IS_BATTLER_OF_TYPE(gEffectBattler, TYPE_STEEL))
+            {
+                // Subject is immune to poisoning. Should we bother to show a message?
+                if (primary != TRUE && certain != MOVE_EFFECT_CERTAIN)
+                    break;
+
+                // In vanilla, moves that inflict poisoning as a primary effect are Poison-type, so type effectiveness 
+                // messages are sufficient; we don't need an additional message.
+                if (!(gHitMarker & HITMARKER_STATUS_ABILITY_EFFECT))
+                    break;
+                
+                BattleScriptPush(gBattlescriptCurrInstr + 1);
+                gBattlescriptCurrInstr = BattleScript_PSNPrevention;
+                gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_STATUS_HAD_NO_EFFECT;
+                RESET_RETURN
+            }
+
+            // Do nothing if the subject already has a status condition.
+            if (gBattleMons[gEffectBattler].status1)
+                break;
+
+            // Imagine we refactored "Immunity" the same way, so we don't check that down here for the "no message" 
+            // case anymore.
+
+            statusChanged = TRUE;
+            break;
+```
+
+</details>
 
 ## Outcome
 The result of a battle. This is stored in `gBattleOutcome`, and its value is one of the `B_OUTCOME_...` constants. The outcome can be queried by code that runs after a battle, and is also checked by the battle cleanup code. For example, the player's Pokemon can only evolve from level-ups if the outcome is `B_OUTCOME_WON`.
