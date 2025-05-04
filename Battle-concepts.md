@@ -192,8 +192,14 @@ The period of time in which all battlers perform their actions.
 
 # Details
 
-## scoped to a single action
+## multi-target moves
+During Double Battles, some moves can hit multiple targets. For example, Surf hits the user's ally and both foes, and Growl hits both foes. How does this work?
 
+If you pay close attention, you can see that the game seems to treat these moves as if they're being used by the battler against each individual target &mdash; as if a Zigzagoon who uses Growl is using it twice during a single turn, each use on a different target. Well, that's pretty much exactly what happens! The `moveend` script command can process one, several, or all move-end effects. The last of these is `MOVEEND_NEXT_TARGET`, which handles multi-target moves. If the current battle is a Double Battle, and the move targets both enemies, then `moveend` will clean up state for the current move (e.g. queued move effects), queue the move's battle script to run a second time, and set `HITMARKER_NO_ATTACKSTRING` so that "Zigzagoon used Growl!" doesn't display a second time.
+
+This implementation seems hacky, and it makes some battle enhancements impossible. For example, because Growl is, in essence, being used separately on each target, it's not possible to combine the stat loss animations and messages for both targets and play them at the same time. You can't display, "Poochyena and Aron's Attack fell;" each target is handled separately, so Double Battles feel slow by the standards of modern gaming. However, running the move script twice, with different tragets, is the safest way to guarantee that multi-target moves will affect each target uniformly, while allowing variations as appropriate within the implementations for each individual battle script command. (For example, `attackanimation` counts the number of times it's run and how many targets were hit, and it only plays the move animation for the first target that the move hits. If the move hits both targets, you see one animation. If the move misses the first target and hits the second, you see the move animation after being told about the miss.) It also means that Double Battles can be bolted onto the engine, and moves can quickly be changed to single-target or multi-target, without needing to rewrite the entire move script. Theoretically, you could add Triple Battles to the engine without needing to change very many move scripts. It just works.
+
+## scoped to a single action
 Some state is only tracked for the duration of a single action.
 
 Here's an example of how this may be useful. Some move effects, like Memento, are capable of lowering multiple stats. However, if a battle script command attempts to lower both Attack and Special Attack, there are five possible outcomes:
