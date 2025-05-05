@@ -1,10 +1,13 @@
 [link-action]: #Action
+[link-attack-canceller]: #Attack%20canceller
 [link-battle-controller]: https://github.com/pret/pokeemerald/wiki/Battle-Controllers
 [link-battler]: #Battler
 [link-latent]: https://github.com/pret/pokeemerald/wiki/Latent-Functions
+[link-move-effect]: #Move%20effect
 [link-position]: #Position
 [link-script]: #Battle%20script
 [link-turn]: #Turn
+[link-multi-target-moves]: #multi-target%20moves
 
 # Glossary
 
@@ -167,6 +170,55 @@ You can see that some of the checks are duplicated in the code above. We can ref
 
 </details>
 
+## Hitmarkers
+
+Hitmarkers are stored in `gHitMarker`, and are a set of flags that can be used to queue something to happen or be suppressed.
+
+Most hitmarkers influence the behavior of one queued event, one time. For example, the `HITMARKER_NO_ATTACKSTRING` flag suppresses the "NAME used MOVE!" messages produced by the `attackstring` script command, but when a message is suppressed, the flag is also cleared. The "scope" column below lists how long the hitmarker remains active, in order from the soonest possible clear to the latest possible clear.
+
+| Name | Scope | Purpose |
+| :- | :-: | :- |
+| `HITMARKER_WAKE_UP_CLEAR` | action | Cleared at the end of the current action, or by `BattleScript_MoveUsedWokeUp` when waking up. Never set or checked. |
+| `HITMARKER_IGNORE_BIDE` | damage | Prevents the next to-be-inflicted damage from being stored by Bide (if the attacker happens to be using Bide). |
+| `HITMARKER_DESTINYBOND` | next&nbsp;use<br/>move<br/>action<br/>battler&nbsp;presence | Indicates that a Pokemon is pending being fainted by Destiny Bond. Checked and handled by `tryfaintmon`. Set in a few different places, in response to Destiny Bond's user having fainted. |
+| `HITMARKER_NO_ANIMATIONS` | whole battle | Set at the start of a battle based on whether the player has disabled battle animations, whether this is a recorded battle, and whether this is a Link Battle. Alters the behavior of native code related to Pokemon animations, as well as various battle script commands that can potentially trigger animations. |
+| `HITMARKER_IGNORE_SUBSTITUTE` | damage<br/>action | Causes the next to-be-inflicted damage to bypass any protection afforded by Substitute. |
+| `HITMARKER_NO_ATTACKSTRING` | turn | Suppresses the next `attackstring` script command. |
+| `HITMARKER_ATTACKSTRING_PRINTED` | action | Suppresses the next `attackstring` script command. Gets set when the command successfully displays a message, and by battle scripts and commands that wish to suppress any such message. |
+| `HITMARKER_NO_PPDEDUCT` | next use | Suppresses the next `ppreduce` script command. Used for a variety of purposes where PP should not be reduced, e.g. when Magic Coat redirects a move, and by multi-turn moves after the initial turn on which they are used. |
+| `HITMARKER_SWAP_ATTACKER_TARGET` | move | Toggled by `swapattackerwithtarget`. Cleared as a `moveend` effect. |
+| `HITMARKER_STATUS_ABILITY_EFFECT` | move&nbsp;effect<br/>action | Indicates that the next primary [move effect][link-move-effect] processed by `SetMoveEffect` was triggered by or blocked by an ability. In the latter case, this influences the message displayed to the user. |
+| `HITMARKER_SYNCHRONISE_EFFECT` | move<br/>action | Indicates that `gBattlerTarget` has just received a status condition (stored in `gBattleStruct->synchronizeMoveEffect`), and should Synchronize it to their attacker. Set by `SetMoveEffect`; checked and cleared when the Synchronize ability effect is processed, or otherwise cleared by `moveend` or at the end of the current action. |
+| `HITMARKER_RUN` | whole battle | <p>Set if a battler chooses to flee from battle. Suppresses the Focus Punch setup animations and messages ("Mankey is tightening its focus") that get displayed before all other [actions][link-action] in the current [turn][link-turn].</p><p>The intention seems to have been to ensure that if a battler successfully flees, ending the fight, the "tightening focus" message (or message*s*, if multiple battlers used the move) won't display before the flee message. However, the hitmarker isn't cleared if the attempt to flee fails; in fact, it isn't cleared at all, so it persists until all hitmarkers are reset at the start of the next battle.</p> |
+| `HITMARKER_IGNORE_ON_AIR` | next use | The next accuracy calculation will bypass any semi-invulnerability afforded to the target by having used Fly. |
+| `HITMARKER_IGNORE_UNDERGROUND` | next use | The next accuracy calculation will bypass any semi-invulnerability afforded to the target by having used Dig. |
+| `HITMARKER_IGNORE_UNDERWATER` | next use | The next accuracy calculation will bypass any semi-invulnerability afforded to the target by having used Dive. |
+| `HITMARKER_UNABLE_TO_USE_MOVE` | turn | Indicates that a Pokemon failed to use its chosen move, *usually* due to an attack canceller. This is checked within `moveend` and used to prevent a [multi-target move][link-multi-target-moves] from hitting any further targets. |
+| `HITMARKER_PASSIVE_DAMAGE` | damage<br/>action<br/>turn | Indicates that the damage being inflicted should not trigger HP regen from Shell Bell, and should not influence moves like Counter or Mirror Move. |
+| `HITMARKER_DISOBEDIENT_MOVE` | whole battle | Set if a traded Pokemon disobeys the player's orders specifically by using a move other than the one they were instructed to use. |
+| `HITMARKER_PLAYER_FAINTED` | turn | <p>Provided for the benefit of `BattleScript_HandleFaintedMon`, which runs if any Pokemon faints. This allows the script to handle the differing behaviors between the player fainting (offer to flee, if it's a wild battle; switch in a new battler) and the opponent fainting (offer to switch, if it's a Single Battle against a trainer and the Battle Style game option is set to Shift).</p><p>Potentially set by `tryfaintmon`, and cleared by `resetplayerfainted`.</p> |
+| `HITMARKER_ALLOW_NO_PP` | next use | <p>The next time [attack cancellers][link-attack-canceller] are run, the canceller for being out of PP will not be checked or executed.</p><p>This hitmarker exists so that when Magic Coat or Snatch are used to redirect an enemy's move, the redirected move doesn't fail if this was the last PP that Magic Coat or Snatch had. The battle scripts for Magic Coat and Snatch set the hitmarker before executing the redirected move.</p> |
+| `HITMARKER_GRUDGE` | end-turn effect | Suppresses the effect of Grudge, so that Pokemon that faint from things like weather effects don't drain anyone's PP. Cleared after each end-turn effect is checked and processed. |
+| `HITMARKER_OBEYS` | action | Set if the Pokemon obeys the command it's been given during the current [action][link-action] (as opposed to a traded Pokemon randomly disobeying). This is used to prevent the [attack canceller][link-attack-canceller] for disobedience from running multiple times, should the Pokemon run multiple move scripts during a single action (e.g. because they used a [multi-target move][link-multi-target-moves], or a move like Metronome that triggers a second move). |
+| `HITMARKER_NEVER_SET` | action | Cleared as part of a large group. Never set or checked. |
+| `HITMARKER_CHARGING` | action | Used for multi-turn moves that only hit on the next turn, like Fly and Solar Beam, to indicate that the Pokemon isn't ready to strike yet. This is used to defer type calculations and similar behavior until the move actually hits. |
+| `HITMARKER_FAINTED(battler)` | battler presence | <p>Tracks whether a given battler is currently fainted (or has lost during the Battle Arena) and has yet to be switched out. If the owning trainer has no Pokemon they can switch in, then this is cleared by `openpartyscreen`. Otherwise, it's cleared by `switchineffects`.</p><p>Broadly speaking, this is used by any battle script functionality which cares whether a battler has fainted. This includes but is not limited to `tryfaintmon` (to avoid fainting an already-fainted battler), the battle script for Pursuit (to avoid inflicting damage if the would-be victim is already fainted), and `checkteamslost` (for link battle behavior).</p> |
+| `HITMARKER_FAINTED2(battler)` | battler presence | Identical to `HITMARKER_FAINTED`; checks the same bits, but with a different expression. |
+
+Hitmarkers that are scoped to their "next use" are cleared by whatever code checks and reacts to their having been set. The code in question will be described in the table.
+
+Hitmarkers that are scoped to the current damage are cleared by `datahpupdate`, but only if the hitmarker is responsible for preventing damage. (This is a subset of "next use." I just don't want to have to repeatedly mention `datahpupdate`.)
+
+Hitmarkers that are scoped to the current move effect are generally cleared if they influence how the effect is applied (e.g. the display or suppression of a message).
+
+Hitmarkers that are scoped to the current move are generally cleared by anything that cleans up move effects.
+
+Hitmarkers that are scoped to the current action are cleared by `HandleAction_ActionFinished` and `HandleAction_NothingIsFainted`. (The latter function runs if a battler does nothing *or* if the battler is fainted, not "if nothing is fainted.")
+
+Hitmarkers that are scoped to the current turn are cleared by `BattleTurnPassed` and, potentially, `RunTurnActionsFunctions`. It depends on whether they may be influenced by events occurring at the very end of a turn, such as Perish Song and Wish.
+
+Hitmarkers that are scoped to a battler's presence are cleared when any battler switches in or out.
+
 ## Outcome
 The result of a battle. This is stored in `gBattleOutcome`, and its value is one of the `B_OUTCOME_...` constants. The outcome can be queried by code that runs after a battle, and is also checked by the battle cleanup code. For example, the player's Pokemon can only evolve from level-ups if the outcome is `B_OUTCOME_WON`.
 
@@ -185,8 +237,64 @@ A position on the battlefield, described as the combination of a side and a flan
   
   Flanks are relative to each side. The local player's left-flank Pokemon is displayed on the left half of the screen. The opponent's left-flank Pokemon will be displayed on the *right* half of that player's screen, because the player is viewing them from the front; were they viewing that opponent from behind, it'd be on the left half of the screen. (This, of course, makes flanks absolute for each linked GBA: each regards the same Pokemon as being on the left flank versus the right flank.)
 
-## Turn
+## Status
+Broadly, a condition which affects a Pokemon or a side of the battlefield. There are multiple kinds of conditions, with different characteristics.
 
+### Status1
+These are primary status conditions &mdash; mutually exclusive conditions that persist past the end of a battle, and are displayed on a Pokemon's healthbox and in the party menu. When the term "status" is used in-game and by typical players, it refers to these conditions alone. They include:
+
+* Burn
+* Freeze
+* Paralysis
+* Poisoning (including being badly poisoned by Toxic)
+* Sleep
+
+### Status2
+These are potentially overlapping status conditions that only last while a Pokemon is out on the field. They include:
+
+* Bide (applied to the user)
+* Bound
+* Confusion
+* Curse
+* Defense Curl
+* Destiny Bond
+* Flinching
+* Focus Energy
+* Foresight
+* Infatuation
+* Rage
+* Substitute
+* Torment
+* Transform
+* Uproar (applied to the user)
+* Being locked into a multi-turn move
+* Being prevented from fleeing or switching out
+* Recharging after moves like Hyper Beam
+
+### Status3
+These are potentially overlapping status conditions that only last while a Pokemon is out on the field. Status1 and Status2 conditions can have animations, but Status3 conditions cannot. Beyond that, there's no clear pattern to what makes something Status2 versus Status3.
+
+Status3 conditions include:
+
+* Charge
+* Grudge
+* Leech Seed
+* Imprisoning others
+* Minimize
+* Perish Song
+* Rooted
+* Yawn
+* Semi-invulnerable
+  * Mid-air (Fly)
+  * Underground (Dig)
+  * Underwater (Dive)
+* Type diminishing (applied to user)
+  * Mud Sport
+  * Water Sport
+* Sure Hit
+
+
+## Turn
 The period of time in which all battlers perform their actions.
 
 
