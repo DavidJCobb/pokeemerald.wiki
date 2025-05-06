@@ -326,7 +326,7 @@ The Party Menu, however, prefers a different ordering: it wants the Pokemon that
 <tr><td>5</td></tr>
 </table>
 
-To help normalize interactions between the Party Menu, the battle engine, and the battle controllers, each [battler][link-battler] stores a subjective view of the coalesced party in `gBattleStruct->battlerPartyOrders[battler]`, an array of three (`PARTY_SIZE / 2`) bytes. Each byte is split in half, with each half storing a party slot number. These mappings are initialized in `BufferBattlePartyOrder` in `party_menu.c`, and can be used to translate party slot indices so that they're handled consistently between singleplayer and multiplayer Multi Battles.
+To help normalize interactions between the Party Menu, the battle engine, and the battle controllers, each [battler][link-battler] stores a subjective view of the coalesced party in `gBattleStruct->battlerPartyOrders[battler]`, an array of three (`PARTY_SIZE / 2`) bytes. Each byte is split in half, with each half storing a party slot number. These mappings are initialized in `BufferBattlePartyOrder` in `party_menu.c`, and can be used to translate party slot indices so that they're handled consistently between the Party Menu and the battle engine.
 
 For the left-flank player, the mapping is as follows:
 
@@ -377,7 +377,7 @@ For the right-flank player, the mapping is flipped horizontally, to ensure that 
 <td align="left"><code>(3 << 4) | 0</code></td>
 <td align="center">3</td><td align="center">0</td>
 <td align="center">0</td><td align="center">1</td>
-<td align="left">Map player's first Pokemon (<code>gPlayerParty[0]</code>) and ally's first Pokemon (<code>gPlayerParty[3]</code>) to the front of the party.</td>
+<td align="left">Map player's first Pokemon (<code>gPlayerParty[3]</code>) and ally's first Pokemon (<code>gPlayerParty[0]</code>) to the front of the party.</td>
 </tr>
 <tr>
 <td align="left"><code>(2 << 4) | 1</code></td>
