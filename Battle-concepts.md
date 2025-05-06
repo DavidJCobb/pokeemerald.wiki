@@ -317,7 +317,7 @@ During a Multi Battle, the game mashes each pair of allied half-parties together
 
 During a Link Multi Battle, the player may end up on the right flank instead of the left flank. In that case, they own the last three Pokemon.
 
-The Party Menu, however, prefers a different ordering: it wants the Pokemon that are deployed to the field to be at the start of the party, in slots 0 and 1; and it wants the player's party to always be at the top of the screen.
+The Party Menu, however, prefers a different ordering: it wants the Pokemon that are deployed to the field to be at the start of the party, in slots 0 and 1; and it wants the player's party to always be at the top of the screen. This makes it easier for the Party Menu to handle Double Battles and Multi Battles uniformly, since both battle types use essentially the same visual layout and in a Double Battle, party indices 0 and 1 would be on the battlefield.
 
 <table>
 <tr><th rowSpan="2">0</th><td>2</td></tr>
