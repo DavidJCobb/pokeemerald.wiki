@@ -219,6 +219,9 @@ You can see that some of the checks are duplicated in the code above. We can ref
 
 </details>
 
+## Multi Battle
+Similar to a Double Battle, with two teams of two Pokemon battling against each other on the battlefield, except that each Pokemon is commanded by a separate Trainer: the battle is between four Trainers, each bringing a party of up to three Pokemon.
+
 ## Outcome
 The result of a battle. This is stored in `gBattleOutcome`, and its value is one of the `B_OUTCOME_...` constants. The outcome can be queried by code that runs after a battle, and is also checked by the battle cleanup code. For example, the player's Pokemon can only evolve from level-ups if the outcome is `B_OUTCOME_WON`.
 
@@ -299,6 +302,97 @@ The period of time in which all battlers perform their actions.
 
 
 # Details
+
+## Multi Battle parties
+The battle engine keeps track of two parties, each containing up to six (`PARTY_SIZE`) Pokemon. How, then, is the engine capable of managing the four half-parties that participate in a Multi Battle?
+
+During a Multi Battle, the game mashes each pair of allied half-parties together into a single full party. Parties are glued together end-to-end, with party slots 0, 1, and 2 belonging to the left-flank player, and slots 3, 4, and 5 belonging to the right-flank player. During a singleplayer Multi Battle, such as the one at Mossdeep Space Center where Steven acts as an ally, the first three Pokemon in `gPlayerParty` belong to the player, and the last three belong to their ally. If we visualize these slots the way they're displayed in the Party Menu, then they'll look like this: the player on the top, the ally on the bottom, and the currently-fielded Pokemon on the left.
+
+<table>
+<tr><th rowSpan="2">0</th><td>1</td></tr>
+<tr><td>2</td></tr>
+<tr><th rowSpan="2">3</th><td>4</td></tr>
+<tr><td>5</td></tr>
+</table>
+
+During a Link Multi Battle, the player may end up on the right flank instead of the left flank. In that case, they own the last three Pokemon.
+
+The Party Menu, however, prefers a different ordering: it wants the Pokemon that are deployed to the field to be at the start of the party, in slots 0 and 1; and it wants the player's party to always be at the top of the screen.
+
+<table>
+<tr><th rowSpan="2">0</th><td>2</td></tr>
+<tr><td>3</td></tr>
+<tr><th rowSpan="2">1</th><td>4</td></tr>
+<tr><td>5</td></tr>
+</table>
+
+To help normalize interactions between the Party Menu, the battle engine, and the battle controllers, each [battler][link-battler] stores a subjective view of the coalesced party in `gBattleStruct->battlerPartyOrders[battler]`, an array of three (`PARTY_SIZE / 2`) bytes. Each byte is split in half, with each half storing a party slot number. These mappings are initialized in `BufferBattlePartyOrder` in `party_menu.c`, and can be used to translate party slot indices so that they're handled consistently between singleplayer and multiplayer Multi Battles.
+
+For the left-flank player, the mapping is as follows:
+
+<table>
+<thead>
+<tr>
+<th align="left"><code>battlerPartyOrders</code>&nbsp;value</th>
+<th align="center" colSpan="2">Map&nbsp;from</th>
+<th align="center" colSpan="2">Map&nbsp;to</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><code>(0 << 4) | 3</code></td>
+<td align="center">0</td><td align="center">3</td>
+<td align="center">0</td><td align="center">1</td>
+<td align="left">Map player's first Pokemon (<code>gPlayerParty[0]</code>) and ally's first Pokemon (<code>gPlayerParty[3]</code>) to the front of the party.</td>
+</tr>
+<tr>
+<td align="left"><code>(1 << 4) | 2</code></td>
+<td align="center">1</td><td align="center">2</td>
+<td align="center">2</td><td align="center">3</td>
+<td align="left">Map player's second and third Pokemon to the top half of the party.</td>
+</tr>
+<tr>
+<td align="left"><code>(4 << 4) | 5</code></td>
+<td align="center">4</td><td align="center">5</td>
+<td align="center">4</td><td align="center">5</td>
+<td align="left">Map ally's second and third Pokemon to the bottom half of the party.</td>
+</tr>
+</tbody>
+</table>
+
+For the right-flank player, the mapping is flipped horizontally, to ensure that the player's fielded Pokemon is in the top-left box despite the player occupying the right flank of the battlefield:
+
+<table>
+<thead>
+<tr>
+<th align="left"><code>battlerPartyOrders</code>&nbsp;value</th>
+<th align="center" colSpan="2">Map&nbsp;from</th>
+<th align="center" colSpan="2">Map&nbsp;to</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><code>(3 << 4) | 0</code></td>
+<td align="center">3</td><td align="center">0</td>
+<td align="center">0</td><td align="center">1</td>
+<td align="left">Map player's first Pokemon (<code>gPlayerParty[0]</code>) and ally's first Pokemon (<code>gPlayerParty[3]</code>) to the front of the party.</td>
+</tr>
+<tr>
+<td align="left"><code>(2 << 4) | 1</code></td>
+<td align="center">2</td><td align="center">1</td>
+<td align="center">2</td><td align="center">3</td>
+<td align="left">Map player's second and third Pokemon to the top half of the party.</td>
+</tr>
+<tr>
+<td align="left"><code>(5 << 4) | 4</code></td>
+<td align="center">5</td><td align="center">4</td>
+<td align="center">4</td><td align="center">5</td>
+<td align="left">Map ally's second and third Pokemon to the bottom half of the party.</td>
+</tr>
+</tbody>
+</table>
 
 ## multi-target moves
 During Double Battles, some moves can hit multiple targets. For example, Surf hits the user's ally and both foes, and Growl hits both foes. How does this work?
