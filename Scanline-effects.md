@@ -40,7 +40,7 @@ As mentioned, up to four DMA transfers can be queued at a time, with different p
 
 ### The bare minimum approaches
 
-There are two bare-minimum approaches for implementing a scanline effect.
+There are two bare-minimum approaches for implementing a scanline effect, if you have to code one completely from scratch.
 
 * **With an h-blank interrupt**
   * Steps
@@ -51,7 +51,7 @@ There are two bare-minimum approaches for implementing a scanline effect.
   * Benefits
     * You can compute as much data per scanline as you want. You're only limited by how much RAM you have to store the data in, and how quickly you can copy that data into the I/O registers during h-blank.
   * Costs
-    * You can't use DMA3 for anything else while this effect is running.
+    * The DMA channel that you use for this approach can't be used for anything else while the scanline effect is active.
     * Different effects will want to update different I/O registers &mdash; possibly multiple I/O registers, and in different ways. For optimal performance, each effect will need to define its own h-blank handler to perform the specific data copies that it wants.
 * **Without an h-blank interrupt**
   * Steps
@@ -64,10 +64,10 @@ There are two bare-minimum approaches for implementing a scanline effect.
     * You can abstract the data transfers more easily. When the outside world wants a scanline effect, all it has to do is pre-compute that data, specify the destination I/O register, and then update that data per-frame. The outside world doesn't have to be involved in how precisely that data makes its way into the I/O registers per scanline.
   * Costs
     * You can't use DMA0 for anything else while this effect is running.
-    * You can basically only update one I/O register at a time this way.
-    * If you're building a general system for scanline effects and you choose to make it work this way, you need to remember that "first h-blank" edge-case described above when you're writing the system's internal code. Things *using* the system don't have to know about that, but you as the hypothetical author of the system do have to be careful about it.
+    * You can basically only update one I/O register per scanline.
+    * If you're building a general system for scanline effects and you choose to make it work this way, then you need to remember to deal with that "first h-blank" edge-case described above when you're writing the system's internal code. Things *using* the system don't have to know about that whole thing, but you as the hypothetical creator of the system *do* have to be careful about it.
 
-As described below, Pokemon Emerald's scanline effect system uses the latter approach, while some individual parts of the game use the former approach.
+Pokemon Emerald has a scanline effect system ready-made for the rest of the game to use, and as described above, that system uses the second approach: no h-blank interrupt. Some parts of the game, however, use the first approach, defining their own h-blank interrupt and their own logic for displaying custom scanline effects. This is necessary when a scanline effect has to adjust multiple I/O registers, as is the case for some battle transitions, so it's worth knowing the basics of how both approaches work.
 
 ## The scanline effect system
 
@@ -75,7 +75,7 @@ The scanline effect system is defined in `scanline_effect.h` and `scanline_effec
 
 The scanline effect system alternates between using buffer 0 and buffer 1 as the data source for each frame. The system performs per-scanline data updates using [DMA0](https://problemkaputt.de/gbatek.htm#gbadmatransfers), with the DMA transfer configured to run once per h-blank, and to increment the source and destination addresses once per transfer. This means that the scanline effect system doesn't use an h-blank interrupt; however, it limits the system in two ways. The system configures the DMA transfer to move only a single `u16` or `u32` at a time, so it can only update one I/O register. Additionally, even if the system chose a different configuration, it would still only be able to update multiple I/O registers if those registers were located directly next to each other in memory.
 
-The first screenshot above relies entirely on the scanline effect system to actually draw the visual effect. The second and third screenshots work a little differently: battle transitions will borrow the storage location used by the scanline effect system; but when it comes to actually running interrupts, updating I/O registers, and so on, battle transitions prefer to do that work themselves. The usual pattern within battle transitions is to [always use scanline buffer 0 as a scratch buffer](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2102) for data that is "under construction;" once all data for the screen has been computed, DMA is used during v-blank to [copy the pre-computed data](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2140) from scanline buffer 0 to scanline buffer 1 *en masse* at high speed; and then [an h-blank interrupt is used to actually update I/O registers per-scanline](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2143).
+The first screenshot above relies entirely on the scanline effect system to actually draw the visual effect. The second and third screenshots work a little differently: battle transitions will borrow the storage location used by the scanline effect system; but when it comes to actually running interrupts, updating I/O registers, and so on, battle transitions prefer to do that work themselves. The usual pattern within battle transitions is to [always use scanline buffer 0 as a staging buffer](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2102) for data that is "under construction;" once all data for the screen has been computed, DMA is used during v-blank to [copy the pre-computed data](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2140) from scanline buffer 0 to scanline buffer 1 *en masse* at high speed; and then [an h-blank interrupt is used to actually update I/O registers per-scanline](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2143), with scanline buffer 1 being the "live buffer" from which the data is copied.
 
 (Because battle transitions use their own h-blank interrupt, they can read the `VCOUNT` I/O register from inside that interrupt to know what scanline (what pixel Y-coordinate) is currently being drawn. This means that instead of using a "blind" repeating DMA transfer, they can just read `gScanlineEffectRegBuffers[1][VCOUNT]` and then write that value to the destination I/O registers.)
 
