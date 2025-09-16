@@ -1,0 +1,43 @@
+Pokemon Emerald features a wide variety of visual effects that stretch the limits of what a Game Boy Advance's hardware can achieve. Here are a few examples:
+
+<img width="240" height="160" alt="The player stands in a dark cave after having used Flash. A vignette effect blacks out the edges of the screen, with the player able to see the map only through a circular hole in the darkness." src="https://github.com/user-attachments/assets/432fc92f-3be1-44e9-a5f3-9d37197f06f4" />
+
+<img width="240" height="160" alt="The player begins a battle against Sidney, of the Elite Four. As part of the battle intro, the screen fades to white &mdash; not all at once, but rather with the fade spreading outward from the center of the screen." src="https://github.com/user-attachments/assets/8c05b49f-f169-4220-856d-de422acdbcd9" />
+
+<img width="240" height="160" alt="The player gets into a wild battle while surfing through the seas. The screen is distorted with a wavy effect, as if the player is suddenly seeing the environment through turbulent water." src="https://github.com/user-attachments/assets/f6eaa7cc-db89-47f8-9a84-709597f0a8d4" />
+
+The Game Boy Advance is capable of brightening or darkening rectangular areas of the screen by a flat brightness adjustment. How is the first screenshot darkening a non-rectangular area of the screen to a pitch-black shade? How is the second screenshot lightening parts of the screen based on how far they are from the center? And what is even happening in that third screenshot?
+
+The short answer is that using clever programming trickery, it's possible to interrupt the Game Boy Advance while it's physically controlling the colors of pixels on the screen. Each row of pixels, or <dfn>scanline</dfn>, gives you a chance to run a small, fast piece of code. This code can change the screen configuration out from under the Game Boy Advance, allowing you to desynch the configurations for two different rows of pixels.
+
+The long answer is the `scanline_effect.h` header in this repo, and the `scanline_effect.c` implementation.
+
+## Scanline effects
+
+It's possible to configure the Game Boy Advance's visual output using I/O registers, [as documented on GBATEK](https://problemkaputt.de/gbatek.htm#gbalcdvideocontroller). Normally, the effects of these registers apply to the entire screen.
+
+It's also possible to configure the Game Boy Advance to run particular pieces of code in response to important hardware events. If the Game Boy Advance happens to be running any other code, that code will be completely paused &mdash; interrupted by the event handlers you've set. For that reason, these events are called <dfn>interrupts</dfn>. The two interrupts of note right now are "v-blank" and "h-blank."
+
+The v-blank handler runs when the Game Boy Advance is about to start drawing a new frame to the screen &mdash; when it's about to start changing the colors of each physical pixel on the screen. The GBA changes pixels in row-major order &mdash; that is, row-by-row from top to bottom; within each row, left-to-right. The h-blank handler runs just before the GBA begins changing the pixels for each row.
+
+The scanline effect system makes use of both of these interrupts. During h-blank, the system modifies the value of I/O registers. During v-blank, the system resets the bookkeeping it relies on during h-blank.
+
+### Controlling the effect
+
+A scanline effect has to prep the data for a given frame of animation in advance. This data is double-buffered, with `gScanlineEffectRegBuffers` holding the two buffers used. Each buffer holds 960 bytes, or six bytes per scanline.
+
+`gScanlineEffect` stores the configuration and state of the current scanline effect:
+
+| Field | Description |
+| :- | :- |
+| `dmaSrcBuffers`       |
+| `dmaDest`             |
+| `dmaControl`          | A value to use for the `DMA0CNT_H` I/O register. The scanline effects header provides constants `SCANLINE_EFFECT_DMACNT_16BIT` and `SCANLINE_EFFECT_DMACNT_32BIT` for copying a 16-bit value or a 32-bit value per scanline. |
+| `setFirstScanlineReg` |
+| `srcBuffer`           |
+| `state`               |
+| `waveTaskId`          | 
+
+You can set the `dmaDest`, `dmaControl`, and initial `state` by calling `ScanlineEffect_SetParams`.
+
+The `ScanlineEffect_InitHBlankDmaTransfer` function should be called during a VBlank handler. No other DMA0 transfers should be run during the current frame.
