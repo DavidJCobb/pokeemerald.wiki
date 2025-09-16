@@ -24,7 +24,7 @@ You can combine these two features, the I/O registers and the interrupts, to tak
 
   * The GBA hardware can define four areas to lighten or darken: "rectangular window 0," "rectangular window 1," "sprite-shaped window," and "everything not in a window." The cave darkness effect sets the GBA up to darken everything not in a window, and then uses the scanline effect to resize rectangular window 0, turning it into a circular hole carved out of the darkness.
 
-* The second screenshot shows the battle transition for battling Sidney of the Elite Four. It also takes advantage of the ability to lighten areas of the screen, but this time, it only changes the brightness via the `BLDY` I/O register. The battle transition animation [computes the gradient](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2473), and then its v-blank handler [queues a repeating DMA transfer of that data](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2563C27-L2563C27).
+* The second screenshot shows the battle transition for battling Sidney of the Elite Four. It also takes advantage of the ability to lighten areas of the screen, but this time, it only changes the brightness via the `BLDY` I/O register. The desired gradient is [computed during each frame](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2473) so that the brightness can be updated row-by-row while the next frame of animation is being presented on-screen.
 
 * The third screenshot shows the battle transition for some wild encounters while surfing. In this case, its [h-blank interrupt](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2143) is updating the vertical position of the three background layers used for the overworld, by writing to `REG_BG1VOFS`, `REG_BG2VOFS`, and `REG_BG3VOFS`. This has the effect of stretching and shrinking parts of the screen. Think about how the GBA draws background layers: if the GBA hardware draws row 0 of the background at row 0 on-screen, and then we shift the background down by one pixel before the GBA gets to the next row on-screen, then it'll draw row 0 of the background *again* at row 1 on-screen. When the background is moved down by one pixel during a scanline, the image stretches; when the background is moved up, a row of background pixels are skipped, shrinking that part of the image.
 
@@ -40,19 +40,8 @@ As mentioned, up to four DMA transfers can be queued at a time, with different p
 
 ### The bare minimum approaches
 
-There are two bare-minimum approaches for implementing a scanline effect, if you have to code one completely from scratch.
+There are two bare-minimum approaches for implementing a scanline effect, if you have to code one completely from scratch. Pokemon Emerald has a scanline effect system ready-made for you to use, and this system uses the first approach. However, that approach has some limitations that make it inadequate for a lot of visual effects, so some parts of the game, like battle transitions, use the second approach instead. It's worth knowing about both approaches: if you want something more complex than the scanline effect system can manage, then you'll have to implement the second approach yourself.
 
-* **With an h-blank interrupt**
-  * Steps
-    * Create two buffers for per-scanline data: a *staging buffer*, where you'll build your data; and a *live buffer*, to hold data once it's ready.
-    * During normal CPU execution, update your per-scanline data in the staging buffer.
-    * During v-blank, use a one-time DMA transfer to copy from the staging buffer to the live buffer. This can be a low-priority transfer e.g. via DMA3.
-    * During h-blank, load data for the `VCOUNT`-th scanline from the live buffer, and write it to I/O registers.
-  * Benefits
-    * You can compute as much data per scanline as you want. You're only limited by how much RAM you have to store the data in, and how quickly you can copy that data into the I/O registers during h-blank.
-  * Costs
-    * The DMA channel that you use for this approach can't be used for anything else while the scanline effect is active.
-    * Different effects will want to update different I/O registers &mdash; possibly multiple I/O registers, and in different ways. For optimal performance, each effect will need to define its own h-blank handler to perform the specific data copies that it wants.
 * **Without an h-blank interrupt**
   * Steps
     * Create two buffers for per-scanline data: a staging buffer and a live buffer.
@@ -66,8 +55,19 @@ There are two bare-minimum approaches for implementing a scanline effect, if you
     * You can't use DMA0 for anything else while this effect is running.
     * You can basically only update one I/O register per scanline.
     * If you're building a general system for scanline effects and you choose to make it work this way, then you need to remember to deal with that "first h-blank" edge-case described above when you're writing the system's internal code. Things *using* the system don't have to know about that whole thing, but you as the hypothetical creator of the system *do* have to be careful about it.
+* **With an h-blank interrupt**
+  * Steps
+    * Create two buffers for per-scanline data: a *staging buffer*, where you'll build your data; and a *live buffer*, to hold data once it's ready.
+    * During normal CPU execution, update your per-scanline data in the staging buffer.
+    * During v-blank, use a one-time DMA transfer to copy from the staging buffer to the live buffer. This can be a low-priority transfer e.g. via DMA3.
+    * During h-blank, load data for the `VCOUNT`-th scanline from the live buffer, and write it to I/O registers.
+  * Benefits
+    * You can compute as much data per scanline as you want. You're only limited by how much RAM you have to store the data in, and how quickly you can copy that data into the I/O registers during h-blank.
+  * Costs
+    * The DMA channel that you use for this approach can't be used for anything else while the scanline effect is active.
+    * Different effects will want to update different I/O registers &mdash; possibly multiple I/O registers, and in different ways. For optimal performance, each effect will need to define its own h-blank handler to perform the specific data copies that it wants.
 
-Pokemon Emerald has a scanline effect system ready-made for the rest of the game to use, and as described above, that system uses the second approach: no h-blank interrupt. Some parts of the game, however, use the first approach, defining their own h-blank interrupt and their own logic for displaying custom scanline effects. This is necessary when a scanline effect has to adjust multiple I/O registers, as is the case for some battle transitions, so it's worth knowing the basics of how both approaches work.
+Below, we'll cover the scanline effect system &mdash; Game Freak's implementation of the first approach &mdash; in more detail, and describe how to control it.
 
 ## The scanline effect system
 
@@ -102,3 +102,24 @@ You'll want to write your precomputed data directly into `gScanlineEffectRegBuff
 The `ScanlineEffect_InitHBlankDmaTransfer` function should be called during a v-blank interrupt handler. No other DMA0 transfers should be run during the current frame. This function queues the repeating DMA0 transfer mentioned above, and also handles switching between the two pre-computed data buffers (recall that the data is double-buffered; the scanline effect system alternates between buffers on each frame).
 
 You can use `ScanlineEffect_Stop` to stop an ongoing scanline effect. You can use `ScanlineEffect_Clear` to reset all internal scanline state; however, you should only use this if you're sure an effect isn't currently running, and if you're sure a wave task doesn't exist, as this function just resets the state (it doesn't stop an ongoing effect; it just forgets everything about the last effect).
+
+## Similarities to modern graphics programming
+
+On a modern PC, a video game runs on the CPU, but it has to talk to the GPU, the graphics card, in order to display the game on-screen. The CPU and GPU run independently side by side, so the CPU has to be able to stop and wait for the GPU to be ready, and then it has to send data and instructions over for the GPU to run on its own. Additionally, images that are going to be displayed on-screen are double-buffered to avoid screen tearing. In practice, this means that the steps for displaying the next frame are:
+
+* **Acquire an image:** The GPU maintains buffers for at least two images. The CPU has to ask it which one is available, and reserve that one.
+* **Prepare rendering data:** The CPU has to prepare a list of commands to draw the next frame into the acquired image. The CPU must also queue the transfer of any data the GPU will need.
+* **Submit rendering data:** Once the CPU has a list of commands, it must send that list off to the GPU, which will execute the list as soon as it's finished with any other commands it's running.
+* **Render an image:** The GPU must execute the list of commands in order to produce an image to display to the player.
+* **Present an image:** When the GPU has finished rendering an image, it must then work with the PC's operating system to display that image on-screen.
+
+Modern games will often use graphics APIs like [Vulkan](https://vulkan-tutorial.com/Drawing_a_triangle/Drawing/Rendering_and_presentation) to coordinate these steps. These systems don't have interrupts; instead, they rely on a complex and interlocking system of "synchronization primitives," to [allow certain steps to overlap](https://vulkan-tutorial.com/Drawing_a_triangle/Drawing/Frames_in_flight). For example, a modern game may acquire an image and record rendering commands for the next frame while the previous frame is still being rendered or presented. Programming modern 3D graphics is very difficult, but very, very powerful.
+
+The Game Boy Advance is a much simpler system, with less complexity and less power, but it does have similar steps to a modern game.
+
+* **Synchronize:** A well-behaved game will wait for the last frame to be visible on-screen before it starts processing gameplay for the next frame, so after it's finished all processing for a frame, it'll [wait for the v-blank interrupt](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/main.c#L167) before it moves on to the next frame. For example, if the game wants to display "Press A!" on-screen, it'll wait for that text to actually be visible on the physical screen before it starts listening for an A-press.
+* **Prepare rendering data:** You can only write data to VRAM or the I/O registers during v-blank and h-blank, so the CPU can't store all of its visual data directly in there. It has to maintain its own data for things like on-screen sprites. This way, it can update that data any time it needs to, according to the game logic, and then...
+* **Submit rendering data:** ...quickly copy that data into VRAM and the I/O registers [during v-blank](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/main.c#L357C28-L357C28) when it's time to actually display the next frame.
+* **Present an image:** The Game Boy Advance's video controller (basically, its GPU) will read data from VRAM and the I/O registers, and adjust the colors of the physical pixels on-screen. The video controller doesn't "render" things in the same sense as a modern graphics card, because it doesn't follow complex instructions; it just blindly reads data.
+
+The Game Boy Advance has a lot more limitations than a modern graphics card. At baseline, it's only capable of so much &mdash; so many graphics, so many colors, so many visual effects. However, the GBA's interrupts allow us to engage in all sorts of unique shenanigans while an image is being presented: we can stretch the limits of the hardware, and achieve effects that would seem completely impossible to someone reading about what those limits are.
