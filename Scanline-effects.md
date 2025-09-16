@@ -38,6 +38,35 @@ When queuing a DMA transfer, the CPU can set the amount of data to transfer, the
 
 As mentioned, up to four DMA transfers can be queued at a time, with different priority levels. Specifically, there are four DMA "channels," numbered DMA0 through DMA3, with DMA0 being the highest-priority and DMA3 being the lowest-priority. Some channels have limitations on where they're allowed to write to; for example, DMA0 and DMA3 can't write to the console's sound memory, and DMA0, DMA1, and DMA2 can't write to flash memory.
 
+### The bare minimum approaches
+
+There are two bare-minimum approaches for implementing a scanline effect.
+
+* **With an h-blank interrupt**
+  * Steps
+    * Create two buffers for per-scanline data: a *staging buffer*, where you'll build your data; and a *live buffer*, to hold data once it's ready.
+    * During normal CPU execution, update your per-scanline data in the staging buffer.
+    * During v-blank, use a one-time DMA transfer to copy from the staging buffer to the live buffer. This can be a low-priority transfer e.g. via DMA3.
+    * During h-blank, load data for the `VCOUNT`-th scanline from the live buffer, and write it to I/O registers.
+  * Benefits
+    * You can compute as much data per scanline as you want. You're only limited by how much RAM you have to store the data in, and how quickly you can copy that data into the I/O registers during h-blank.
+  * Costs
+    * You can't use DMA3 for anything else while this effect is running.
+    * Different effects will want to update different I/O registers &mdash; possibly multiple I/O registers, and in different ways. For optimal performance, each effect will need to define its own h-blank handler to perform the specific data copies that it wants.
+* **Without an h-blank interrupt**
+  * Steps
+    * Create two buffers for per-scanline data: a staging buffer and a live buffer.
+    * During normal CPU execution, update your per-scanline data in the staging buffer.
+    * During v-blank, queue a repeating DMA transfer to copy data from the live buffer to the I/O registers at a rate of one unit per h-blank. This must be a high-priority transfer: DMA0 is your best option.
+  * Benefits
+    * You don't need an h-blank interrupt.
+    * You can abstract the data transfers more easily. When the outside world wants a scanline effect, all it has to do is pre-compute that data, specify the destination I/O register, and then update that data per-frame. The outside world doesn't have to be involved in how precisely that data makes its way into the I/O registers per scanline.
+  * Costs
+    * You can't use DMA0 for anything else while this effect is running.
+    * You can basically only update one I/O register at a time this way.
+
+As described below, the scanline effect system uses the latter approach, while some individual parts of the game use the former approach.
+
 ## The scanline effect system
 
 The scanline effect system is defined in `scanline_effect.h` and `scanline_effect.c`. It contains storage for double-buffered pre-computed data to copy per-scanline, and it contains code to automate a lot of the bookkeeping and data copying needed to perform scanline effects. The system can update a single `u16` per scanline (i.e. a single I/O register), or a single `u32` per scanline. The per-scanline data must be set up by whatever is asking the scanline effect system to run.
