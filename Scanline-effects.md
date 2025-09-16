@@ -62,10 +62,12 @@ A scanline effect has to prep the data for a given frame of animation in advance
 | `setFirstScanlineReg` | **Internal.** A function pointer used to update the first scanline. The scanline effect system queues DMA transfers from v-blank, so those transfers don't actually run until the *second* h-blank for a frame; for the first scanline, data must be transferred manually during v-blank. This function pointer carries out that transfer, using different functions for transferring a 16-bit value versus a 32-bit value. |
 | `srcBuffer`           | Scanline effects are double-buffered. This value indicates which buffer will be used for the next frame. |
 | `state`               | The current state of the scanline effect. 0 means the effect is disabled. 1 means the effect should start up. 3 means the effect is queued to stop. |
-| `waveTaskId`          | **Internal.** The scanline effect system offers a helper function, `ScanlineEffect_InitWave`, for sine-wave effects. This function is fire-and-forget, creating a [task](https://github.com/pret/pokeemerald/wiki/Overview%E2%88%B6-The-Task-System) that belongs to the scanline effect system. The task ID is stored here. |
+| `waveTaskId`          | **Internal.** The scanline effect system offers a helper function, `ScanlineEffect_InitWave`, for sine-wave effects. This function is fire-and-forget, configuring the scanline effect and creating a [task](https://github.com/pret/pokeemerald/wiki/Overview%E2%88%B6-The-Task-System) that belongs to the scanline effect system. The task ID is stored here. |
 
 You can set the `dmaDest`, `dmaControl`, and `state` by calling `ScanlineEffect_SetParams`.
 
 You'll want to write your precomputed data directly into `gScanlineEffectRegBuffers[gScanlineEffect.srcBuffer]`.
 
 The `ScanlineEffect_InitHBlankDmaTransfer` function should be called during a v-blank interrupt handler. No other DMA0 transfers should be run during the current frame. This function queues the repeating DMA0 transfer mentioned above, and also handles switching between the two pre-computed data buffers (recall that the data is double-buffered; the scanline effect system alternates between buffers on each frame).
+
+You can use `ScanlineEffect_Stop` to stop an ongoing scanline effect. You can use `ScanlineEffect_Clear` to reset all internal scanline state; however, you should only use this if you're sure an effect isn't currently running, and if you're sure a wave task doesn't exist, as this function just resets the state (it doesn't stop an ongoing effect; it just forgets everything about the last effect).
