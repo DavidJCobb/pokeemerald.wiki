@@ -58,14 +58,16 @@ There are two bare-minimum approaches for implementing a scanline effect.
     * Create two buffers for per-scanline data: a staging buffer and a live buffer.
     * During normal CPU execution, update your per-scanline data in the staging buffer.
     * During v-blank, queue a repeating DMA transfer to copy data from the live buffer to the I/O registers at a rate of one unit per h-blank. This must be a high-priority transfer: DMA0 is your best option.
+    * Also during v-blank, copy the first scanline's data manually. Since you're queuing the repeating DMA transfer from v-blank, that transfer will miss the first h-blank for each frame.
   * Benefits
     * You don't need an h-blank interrupt.
     * You can abstract the data transfers more easily. When the outside world wants a scanline effect, all it has to do is pre-compute that data, specify the destination I/O register, and then update that data per-frame. The outside world doesn't have to be involved in how precisely that data makes its way into the I/O registers per scanline.
   * Costs
     * You can't use DMA0 for anything else while this effect is running.
     * You can basically only update one I/O register at a time this way.
+    * If you're building a general system for scanline effects and you choose to make it work this way, you need to remember that "first h-blank" edge-case described above when you're writing the system's internal code. Things *using* the system don't have to know about that, but you as the hypothetical author of the system do have to be careful about it.
 
-As described below, the scanline effect system uses the latter approach, while some individual parts of the game use the former approach.
+As described below, Pokemon Emerald's scanline effect system uses the latter approach, while some individual parts of the game use the former approach.
 
 ## The scanline effect system
 
