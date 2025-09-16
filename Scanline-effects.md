@@ -43,12 +43,12 @@ A scanline effect has to prep the data for a given frame of animation in advance
 | `dmaSrcBuffers`       | The source to copy from per scanline. Scanline effects are double-buffered, so this field is two pointers: one destination per buffer. |
 | `dmaDest`             | The destination to copy to per scanline. |
 | `dmaControl`          | A value to use for the `DMA0CNT_H` I/O register. The scanline effects header provides constants `SCANLINE_EFFECT_DMACNT_16BIT` and `SCANLINE_EFFECT_DMACNT_32BIT` for copying a 16-bit value or a 32-bit value per scanline. |
-| `setFirstScanlineReg` |
-| `srcBuffer`           | Scanline effects are double-buffered. This value indicates which buffer is being used for the current frame. |
+| `setFirstScanlineReg` | **Internal.** A function pointer used to update the first scanline. The scanline effect system queues DMA transfers from v-blank, so those transfers don't actually run until the *second* h-blank for a frame; for the first scanline, data must be transferred manually during v-blank. This function pointer carries out that transfer, using different functions for transferring a 16-bit value versus a 32-bit value. |
+| `srcBuffer`           | **Internal.** Scanline effects are double-buffered. This value indicates which buffer is being used for the current frame. |
 | `state`               | The current state of the scanline effect. 0 means the effect is disabled. 1 means the effect should start up. 3 means the effect is queued to stop. |
-| `waveTaskId`          | The scanline effect system offers a helper function, `ScanlineEffect_InitWave`, for sine-wave effects. This function is fire-and-forget, creating a [task](https://github.com/pret/pokeemerald/wiki/Overview%E2%88%B6-The-Task-System) that belongs to the scanline effect system. The task ID is stored here. |
+| `waveTaskId`          | **Internal.** The scanline effect system offers a helper function, `ScanlineEffect_InitWave`, for sine-wave effects. This function is fire-and-forget, creating a [task](https://github.com/pret/pokeemerald/wiki/Overview%E2%88%B6-The-Task-System) that belongs to the scanline effect system. The task ID is stored here. |
 
-You can set the `dmaDest`, `dmaControl`, and initial `state` by calling `ScanlineEffect_SetParams`.
+You can set the `dmaDest`, `dmaControl`, and `state` by calling `ScanlineEffect_SetParams`.
 
 The `ScanlineEffect_InitHBlankDmaTransfer` function should be called during a VBlank handler. No other DMA0 transfers should be run during the current frame.
 
