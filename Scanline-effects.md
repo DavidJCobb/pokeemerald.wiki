@@ -22,6 +22,14 @@ The v-blank handler runs when the Game Boy Advance is about to start drawing a n
 
 The scanline effect system makes use of both of these interrupts. During h-blank, the system modifies the value of I/O registers. During v-blank, the system resets the bookkeeping it relies on during h-blank.
 
+That's how all three of the screenshots above work:
+
+* The first screenshot, showing the cave darkness/flash effect, takes advantage of the hardware-level ability to [lighten or darken rectangular areas of the screen via I/O registers](https://problemkaputt.de/gbatek.htm#lcdiowindowfeature). The overworld code [defines a scanline effect](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/overworld.c#L306) and [generates suitable data for it](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/field_screen_effect.c#L985C19-L985C19), to move and resize the areas to darken on a per-scanline basis. Ultimately, this data is written to the I/O register `WIN0H`: the scanline effect changes this one single register, defining the left and right edges of the area to darken.
+
+* The second screenshot, showing the Elite Four battle transition, also takes advantage of the hardware-level ability to lighten parts of the screen; but this time, instead of changing the areas, it changes the brightness by way of the `BLDY` I/O register. The value it wants to transfer is updated [during v-blank](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2563C27-L2563C27) after being decided upon [by the battle transition's animation code](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2473). However, battle transitions don't use the entire scanline effect system; they borrow the scanline effect buffers, but the actual h-blank transfer is queued [by the transition itself](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2570C6-L2570C6).
+
+* The third screenshot is similar: it co-opts the scanline effect system's data buffers, but [performs the actual h-blank updates itself](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2143). This time, it's shifting the vertical position of the three background layers used for the overworld, by writing to `REG_BG1VOFS`, `REG_BG2VOFS`, and `REG_BG3VOFS`.
+
 ### Controlling the effect
 
 A scanline effect has to prep the data for a given frame of animation in advance. This data is double-buffered, with `gScanlineEffectRegBuffers` holding the two buffers used. Each buffer holds 960 bytes, or six bytes per scanline.
@@ -41,3 +49,7 @@ A scanline effect has to prep the data for a given frame of animation in advance
 You can set the `dmaDest`, `dmaControl`, and initial `state` by calling `ScanlineEffect_SetParams`.
 
 The `ScanlineEffect_InitHBlankDmaTransfer` function should be called during a VBlank handler. No other DMA0 transfers should be run during the current frame.
+
+## TODO
+
+* Why is DMA used when updating the scanline buffers? [The battle transitions show](https://github.com/pret/pokeemerald/blob/9c8cfe3b7586471958c9b90a04e0fab65f04a37a/src/battle_transition.c#L2143) that it's not needed for updating the actual I/O registers.
