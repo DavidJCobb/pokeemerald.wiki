@@ -97,7 +97,7 @@ Battlers have a large amount of state, scattered across several globals. The mor
 | `gProtectStructs[n]` | States per battler, scoped to a single [turn][link-turn]. |
 | `gSpecialStatuses[n]` | States per battler, scoped to a single [action][link-action]. See [here](#scoped%20to%20a%20single%20action) for details. |
 
-## Hitmarkers
+## Hitmarker
 
 Hitmarkers are stored in `gHitMarker`, and are a set of flags that can be used to queue something to happen or be suppressed.
 
