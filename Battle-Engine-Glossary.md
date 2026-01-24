@@ -1,3 +1,7 @@
+<!--
+   Shortlink code definitions, for convenience and consistency. Prefer using these 
+   for links between sections. Links must be valid URLs, e.g. spaces -> %20
+-->
 [link-action]: #Action
 [link-attack-canceller]: #Attack%20canceller
 [link-battle-controller]: https://github.com/pret/pokeemerald/wiki/Battle-Controllers
@@ -9,12 +13,14 @@
 [link-turn]: #Turn
 [link-multi-target-moves]: #multi-target%20moves
 
-# Concepts
+There are a wide variety of concepts and details involved in working with the battle engine. This page is intended to serve as a glossary for miscellaneous information. It's split into two parts: "glossary" for defining terms, and "details" for explaining more specific or niche concepts.
+
+# Glossary
 
 ## Action
 A decision to be made by a [battler][link-battler], such as "use a move" or "run." [Battle controllers][link-battle-controller] submit actions (and, when necessary, the details of those actions) to the battle engine, and the battle engine then executes those actions as appropriate. Each battler can take one action per [turn][link-turn].
 
-Some actions require parameters; for example, the action to use an item requires an item type to use. Within `HandleTurnActionSelectionState`, the function which manages the execution flow for performing actions, refers to these as "action cases:" using an item is an action, and Full Heal is an action case; using a move is an action, and using Hyper Beam is an action case.
+Some actions require parameters; for example, the action to use an item requires an item type to use. `HandleTurnActionSelectionState`, the function which manages the execution flow for performing actions, refers to these as "action cases:" using an item is an action, and Full Heal is an action case; using a move is an action, and using Hyper Beam is an action case.
 
 ## Attack canceller
 Broadly, a group of situations that can cancel an attack, override its effect, or display supplemental messages prior to the effect of a move. Cancellers are defined and processed in `AtkCanceller_UnableToUseMove`, which is called by the `attackcanceler` [script command][link-script]. (This command is invoked at the start of basically every move script.) Each canceller is latent code and may run for an arbitrary number of frames (i.e. to display messages to the player).
@@ -83,7 +89,7 @@ These hooks do not, on their own, provide all of the information that the Battle
 
 ## Battler
 
-A participant in the battle; a Pokemon currently on the battlefield. There are up to four battlers.
+A participant in the battle; a Pokemon currently on the battlefield. There are up to four battlers. Each battler has a [battle controller][link-battle-controller] that directs its [actions][link-action] on each [turn][link-turn].
 
 Battlers have a large amount of state, scattered across several globals. The more notable pieces of state include:
 
